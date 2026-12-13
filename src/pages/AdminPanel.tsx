@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRole } from '../context/RoleContext';
 import { useAuctionSync } from '../hooks/useAuctionSync';
-import { fetchFromBackend } from '../utils/api';
+import { fetchFromBackend, toLakhs } from '../utils/api';
 import { Player } from '../store/useAuctionStore';
 import {
   LogOut,
@@ -56,6 +56,8 @@ export default function AdminPanel() {
   const [bidAmount, setBidAmount] = useState<number>(0);
   const [selectedPlayerForBid, setSelectedPlayerForBid] = useState<any>(null);
   const [showSoldModal, setShowSoldModal] = useState(false);
+  const [isConfirmingSale, setIsConfirmingSale] = useState(false);
+  const [saleError, setSaleError] = useState<string | null>(null);
   const [globalBids, setGlobalBids] = useState<any[]>([]);
   const [isLoadingBids, setIsLoadingBids] = useState(false);
 
@@ -566,7 +568,7 @@ export default function AdminPanel() {
 
                       {/* Mark as Sold Button */}
                       <button
-                        onClick={() => setShowSoldModal(true)}
+                        onClick={() => { setSaleError(null); setShowSoldModal(true); }}
                         disabled={bidAmount < selectedPlayerForBid.basePrice}
                         className="w-full flex items-center justify-center px-6 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-lg font-semibold transition-colors"
                       >
@@ -870,7 +872,7 @@ export default function AdminPanel() {
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap text-sm text-white font-medium">{bid.player_name}</td>
                           <td className="px-4 py-3 whitespace-nowrap text-sm text-gray-300">{bid.team_code}</td>
-                          <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-yellow-500 font-bold">₹{bid.amount}L</td>
+                          <td className="px-4 py-3 whitespace-nowrap text-sm text-right text-yellow-500 font-bold">₹{toLakhs(bid.amount)}L</td>
                         </tr>
                       ))
                     ) : (
@@ -1459,7 +1461,7 @@ export default function AdminPanel() {
                 Select Winning Team
               </h3>
               <button
-                onClick={() => setShowSoldModal(false)}
+                onClick={() => { setSaleError(null); setShowSoldModal(false); }}
                 className="text-gray-400 hover:text-white transition-colors"
               >
                 <X className="w-5 h-5" />
@@ -1520,11 +1522,23 @@ export default function AdminPanel() {
               </div>
 
               {/* Confirm Button */}
+              {saleError && (
+                <p className="mb-3 text-sm text-red-400 font-semibold text-center">{saleError}</p>
+              )}
               <button
-                onClick={() => {
-                  if (selectedTeamId) {
+                onClick={async () => {
+                  if (selectedTeamId && !isConfirmingSale) {
                     const team = teams.find(t => t.id === selectedTeamId);
-                    markSold(selectedPlayerForBid.id, selectedTeamId, bidAmount);
+                    setIsConfirmingSale(true);
+                    setSaleError(null);
+                    const result = await markSold(selectedPlayerForBid.id, selectedTeamId, bidAmount);
+                    setIsConfirmingSale(false);
+
+                    // Keep the modal open so the auctioneer can fix the team or price
+                    if (!result.success) {
+                      setSaleError(result.message);
+                      return;
+                    }
 
                     localStorage.setItem('soldConfirmation', JSON.stringify({
                       playerName: selectedPlayerForBid.name,
@@ -1538,19 +1552,20 @@ export default function AdminPanel() {
                     setShowSoldModal(false);
                     
                     // Automatically transition to next available player
+                    // (only after the sale has committed, so it can't race the sale)
                     const nextUnsold = players.find(p => !p.sold && p.id !== selectedPlayerForBid.id);
-                    setCurrentPlayer(nextUnsold || null);
+                    await setCurrentPlayer(nextUnsold || null);
                     
                     setSelectedPlayerForBid(null);
                     setBidAmount(0);
                     setSelectedTeamId(null);
                   }
                 }}
-                disabled={!selectedTeamId}
+                disabled={!selectedTeamId || isConfirmingSale}
                 className="w-full flex items-center justify-center px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-lg font-bold text-sm transition-colors"
               >
                 <Trophy className="w-4 h-4 mr-2" />
-                Confirm Sale
+                {isConfirmingSale ? 'Confirming...' : 'Confirm Sale'}
               </button>
             </div>
           </div>

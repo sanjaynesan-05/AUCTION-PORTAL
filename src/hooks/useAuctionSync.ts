@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useAuctionStore, Player } from '../store/useAuctionStore';
-import { socketUrl, fetchFromBackend } from '../utils/api';
+import { socketUrl, fetchFromBackend, toRupees, toLakhs } from '../utils/api';
 
 export const useAuctionSync = () => {
   const store = useAuctionStore();
@@ -19,12 +19,11 @@ export const useAuctionSync = () => {
       switch (msg.type) {
         case 'BID_UPDATE':
           // Convert from backend (₹) to frontend (Lakhs)
-          const amountLakhs = msg.data.amount / 100000;
-          store.updateBidDisplay(amountLakhs, msg.data.team_id);
+          store.updateBidDisplay(toLakhs(msg.data.amount), msg.data.team_id);
           break;
 
         case 'PLAYER_SOLD':
-          store.markSold(msg.data.player_id, msg.data.team_id, msg.data.sold_price / 100000);
+          store.markSold(msg.data.player_id, msg.data.team_id, toLakhs(msg.data.sold_price));
           break;
 
         case 'AUCTION_RESET':
@@ -40,7 +39,7 @@ export const useAuctionSync = () => {
             id: t.id,
             name: t.name,
             shortName: t.code,
-            purse: t.purse_balance / 100000,
+            purse: toLakhs(t.purse_balance),
             logo: t.logo_url,
             players: [],
             color: t.color || '#000',
@@ -86,7 +85,7 @@ export const useAuctionSync = () => {
           method: 'POST',
           body: JSON.stringify({
             team_id: teamId,
-            amount: amount * 100000 // To ₹
+            amount: toRupees(amount)
           })
         });
       } catch (e) {
@@ -113,7 +112,7 @@ export const useAuctionSync = () => {
         await fetchFromBackend('/auction/bid', {
           method: 'POST',
           body: JSON.stringify({
-            amount: amount * 100000 // To ₹
+            amount: toRupees(amount)
             // team_id is omitted for price-only updates
           })
         });
@@ -128,7 +127,7 @@ export const useAuctionSync = () => {
           method: 'POST',
           body: JSON.stringify({
             team_id: teamId,
-            amount: bidAmount * 100000
+            amount: toRupees(bidAmount)
           })
         });
         return { success: true, message: 'Bid placed successfully' };
@@ -137,11 +136,22 @@ export const useAuctionSync = () => {
       }
     },
 
-    markSold: async (_playerId: string, _teamId: string, _price: number) => {
+    // Sells the player currently up for auction to the chosen team at `price` (lakhs).
+    // The store is updated from the PLAYER_SOLD WebSocket event, not optimistically.
+    markSold: async (playerId: string, teamId: string, price: number) => {
       try {
-        await fetchFromBackend('/auction/confirm-sale', { method: 'POST' });
-      } catch (e) {
+        await fetchFromBackend('/auction/confirm-sale', {
+          method: 'POST',
+          body: JSON.stringify({
+            player_id: playerId,
+            team_id: teamId,
+            amount: toRupees(price)
+          })
+        });
+        return { success: true, message: 'Player sold' };
+      } catch (e: any) {
         console.error('Sale confirmation failed:', e);
+        return { success: false, message: e?.message || 'Sale failed' };
       }
     },
 

@@ -18,6 +18,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy import select, delete, func
 from app.models.all_models import Team, Player, Bid, AuctionState
 from app.db.session import Base, DATABASE_URL
+from app.core.constants import DEFAULT_PURSE
 
 engine = create_async_engine(DATABASE_URL, echo=False, connect_args={"statement_cache_size": 0})
 async_session = sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
@@ -57,7 +58,7 @@ async def load_json_to_db():
                 color=team_data.get('color'),
                 primary_color=team_data.get('primary_color'),
                 secondary_color=team_data.get('secondary_color'),
-                purse_balance=team_data.get('purse_balance', 12000000000)
+                purse_balance=team_data.get('purse_balance', DEFAULT_PURSE)
             )
             session.add(team)
         

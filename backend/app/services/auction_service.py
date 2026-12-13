@@ -2,7 +2,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update, delete, func, desc
 from app.models.all_models import Team, Player, Bid, AuctionState
 from app.websockets.manager import manager
+from app.core.constants import LAKH, DEFAULT_PURSE, MAX_SQUAD_SIZE
+from decimal import Decimal
+from typing import Optional
 from uuid import UUID
+
+
+def to_money(value) -> Decimal:
+    """Rupee amount as a 2-decimal Decimal, matching the Numeric(12, 2) columns."""
+    return Decimal(str(value)).quantize(Decimal("0.01"))
 
 def get_bid_increment(current_bid_rupees: float) -> float:
     """Standard IPL-style bid increments in Rupees"""
@@ -69,9 +77,11 @@ async def place_bid(amount: float, team_id: UUID, session: AsyncSession):
                  raise ValueError("Self-bidding not allowed")
                  
             team = await session.get(Team, team_id)
-            if team.purse_balance < amount:
+            if team is None:
+                 raise ValueError("Team not found")
+            if team.purse_balance < to_money(amount):
                  raise ValueError("Insufficient funds")
-            if team.players_count >= 25:
+            if team.players_count >= MAX_SQUAD_SIZE:
                  raise ValueError("Squad full")
         
         # 3. Update
@@ -94,72 +104,99 @@ async def place_bid(amount: float, team_id: UUID, session: AsyncSession):
     await manager.broadcast("BID_UPDATE", { "amount": amount, "team_id": str(team_id) if team_id else None })
     return state
 
-async def confirm_sale(session: AsyncSession):
-    sold_price = 0
-    winner = None
-    async with session.begin(): # Start Transaction
+async def confirm_sale(
+    session: AsyncSession,
+    player_id: Optional[UUID] = None,
+    team_id: Optional[UUID] = None,
+    amount: Optional[float] = None,
+):
+    """Sell the player currently up for auction.
+
+    The auctioneer names the winning team and final price (in rupees). If they
+    are omitted, the last team bid recorded in the auction state is used.
+    Raises ValueError for any rule violation; nothing is written in that case.
+    """
+    async with session.begin():  # Start Transaction
         # 1. Lock Auction State (Pessimistic Lock)
         result = await session.execute(
             select(AuctionState).where(AuctionState.id == 1).with_for_update()
         )
         state = result.scalar_one()
 
-        if not state.current_bidder_id:
-            raise Exception("No active bid to confirm")
-        
-        sold_price = float(state.current_bid)
-        
+        if state.current_player_id is None:
+            raise ValueError("No player is currently up for auction")
+        if player_id is not None and player_id != state.current_player_id:
+            raise ValueError("That player is not the one currently up for auction")
+
+        winning_team_id = team_id or state.current_bidder_id
+        if winning_team_id is None:
+            raise ValueError("No winning team given and no team has bid")
+
+        sale_amount = to_money(amount if amount is not None else state.current_bid)
+
         # 2. Fetch Entities
         player = await session.get(Player, state.current_player_id)
-        team = await session.get(Team, state.current_bidder_id)
+        team = await session.get(Team, winning_team_id)
+        if player is None:
+            raise ValueError("Current player no longer exists")
+        if team is None:
+            raise ValueError("Team not found")
 
         # 3. CRITICAL Validations
         if player.is_sold:
-            raise Exception("CRITICAL: Player already sold!")
-        if team.purse_balance < state.current_bid:
-            raise Exception("Insufficient funds (Race condition detected)")
-        if team.players_count >= 25:
-             raise Exception("Squad limit reached")
+            raise ValueError("Player already sold")
+        if sale_amount <= 0:
+            raise ValueError("Sale price must be greater than zero")
+        if player.base_price is not None and sale_amount < to_money(player.base_price):
+            raise ValueError(
+                f"Sale price is below base price (₹{int(player.base_price / LAKH)}L)"
+            )
+        if to_money(team.purse_balance) < sale_amount:
+            raise ValueError(f"{team.code or team.name} has insufficient purse")
+        if (team.players_count or 0) >= MAX_SQUAD_SIZE:
+            raise ValueError(f"{team.code or team.name} squad is full")
 
         # 4. Execute Transfer
-        team.purse_balance = float(team.purse_balance) - float(sold_price)
+        team.purse_balance = to_money(team.purse_balance) - sale_amount
         player.is_sold = True
         player.team_id = team.id
-        player.sold_price = sold_price
-        
+        player.sold_price = sale_amount
+
         # 5. Update Team Count
-        team.players_count += 1
-        team.total_points = (team.total_points or 0) + player.points
-        
-        # 6. Reset State for Next Player
+        team.players_count = (team.players_count or 0) + 1
+        team.total_points = (team.total_points or 0) + (player.points or 0)
+
+        # 6. Record the winning bid in the bid log
+        session.add(Bid(player_id=player.id, team_id=team.id, amount=sale_amount))
+
+        # 7. Reset State for Next Player
         state.current_bid = 0
         state.current_bidder_id = None
-        state.remaining_players_count -= 1
+        state.remaining_players_count = max((state.remaining_players_count or 0) - 1, 0)
         state.version += 1
         state.status = "WAITING"
         state.current_player_id = None
-        
-        # 7. Check for Auction Completion
+
+        # 8. Check for Auction Completion
         if state.remaining_players_count <= 0:
             state.status = "COMPLETED"
-            # Get winner for broadcast inside logic block but broadcast later
-            # Logic for winner determination can be added here
-            pass
 
-    # 8. Post-Commit Broadcast (Safe)
+    # 9. Post-Commit Broadcast (Safe)
     await manager.broadcast("PLAYER_SOLD", {
         "player_id": str(player.id),
-        "sold_price": sold_price,
+        "sold_price": float(sale_amount),
         "team_id": str(team.id)
     })
-    
+
     # Leaderboard update
     leaderboard = await get_leaderboard(session)
     await manager.broadcast("LEADERBOARD_UPDATE", leaderboard)
-    
-    if winner:
-         await manager.broadcast("AUCTION_COMPLETED", { "winner": winner })
-         
+
+    if state.status == "COMPLETED":
+        await manager.broadcast("AUCTION_COMPLETED", {
+            "winner": leaderboard[0] if leaderboard else None
+        })
+
     return state
 
 async def get_leaderboard(session: AsyncSession):
@@ -194,8 +231,8 @@ async def reset_auction_logic(session: AsyncSession):
         count = await session.scalar(select(func.count(Player.id)))
         
         # 2. Reset Tables
-        await session.execute(update(Team).values(purse_balance=1200000000, total_points=0, players_count=0))
-        await session.execute(update(Player).values(is_sold=False, team_id=None))
+        await session.execute(update(Team).values(purse_balance=DEFAULT_PURSE, total_points=0, players_count=0))
+        await session.execute(update(Player).values(is_sold=False, team_id=None, sold_price=None))
         await session.execute(delete(Bid))
         
         # 3. Reset State

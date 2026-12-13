@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { fetchFromBackend } from '../utils/api';
+import { fetchFromBackend, toLakhs } from '../utils/api';
 
 export interface Player {
   id: string;
@@ -121,8 +121,9 @@ export const useAuctionStore = create<AuctionState>((set, get) => ({
         teamId: p.team_id,
         setNumber: p.set_number,
         setName: p.set_name,
-        basePrice: parseFloat(p.base_price) / 100000,
-        price: p.sold_price ? parseFloat(p.sold_price) / 100000 : undefined,
+        basePrice: toLakhs(p.base_price),
+        points: p.points ?? 0,
+        price: p.sold_price ? toLakhs(p.sold_price) : undefined,
         stats: {
           matches: 0,
           runs: 0,
@@ -136,7 +137,7 @@ export const useAuctionStore = create<AuctionState>((set, get) => ({
         id: t.id,
         name: t.name,
         shortName: t.code,
-        purse: parseFloat(t.purse_balance) / 100000, // Lakhs
+        purse: toLakhs(t.purse_balance),
         logo: t.logo_url,
         players: [], // Will be filled if needed or derived
         color: t.color || '#000',
@@ -151,7 +152,7 @@ export const useAuctionStore = create<AuctionState>((set, get) => ({
         teams,
         auctionStarted: stateData.status === 'ACTIVE',
         auctionPaused: stateData.status === 'PAUSED',
-        currentBid: parseFloat(stateData.current_bid) / 100000,
+        currentBid: toLakhs(stateData.current_bid),
         currentBidder: stateData.current_bidder_id,
         currentPlayer: players.find((p: any) => p.id === stateData.current_player_id) || null,
         currentSetName: players.find((p: any) => p.id === stateData.current_player_id)?.setName || null

@@ -2,11 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
 from app.services.auction_service import place_bid, confirm_sale, reset_auction_logic, get_auction_state
-from app.schemas.schemas import BidRequest, AuctionStateResponse
+from app.schemas.schemas import BidRequest, SaleRequest, AuctionStateResponse
 from app.models.all_models import AuctionState, Player, Bid, Team
 from sqlalchemy import select, update
 from app.websockets.manager import manager
 from uuid import UUID
+from typing import Optional
 
 router = APIRouter()
 
@@ -26,11 +27,16 @@ async def bid(bid_request: BidRequest, db: AsyncSession = Depends(get_db)):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/confirm-sale")
-async def confirm(db: AsyncSession = Depends(get_db)):
+async def confirm(sale: Optional[SaleRequest] = None, db: AsyncSession = Depends(get_db)):
     try:
-        await confirm_sale(db)
+        await confirm_sale(
+            db,
+            player_id=sale.player_id if sale else None,
+            team_id=sale.team_id if sale else None,
+            amount=sale.amount if sale else None,
+        )
         return {"status": "success"}
-    except Exception as e:
+    except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.post("/reset")
@@ -76,7 +82,7 @@ async def get_all_bids(db: AsyncSession = Depends(get_db)):
             "id": str(bid.id),
             "player_name": player_name,
             "team_code": team_code,
-            "amount": float(bid.amount) / 100000,
+            "amount": float(bid.amount),  # rupees, like every other endpoint
             "timestamp": bid.timestamp.isoformat()
         })
     return bids
