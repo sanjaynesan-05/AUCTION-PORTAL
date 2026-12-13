@@ -15,6 +15,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 import uuid
 from app.db.session import Base
+from app.core.constants import DEFAULT_PURSE, DEFAULT_BASE_PRICE, MAX_SQUAD_SIZE
 
 class Team(Base):
     __tablename__ = "teams"
@@ -28,7 +29,7 @@ class Team(Base):
     secondary_color = Column(String, nullable=True)
     
     # Financials
-    purse_balance = Column(Numeric(12, 2), default=120000000) # ₹120 Cr
+    purse_balance = Column(Numeric(12, 2), default=DEFAULT_PURSE) # ₹120 Cr, in rupees
     
     # Gamification
     total_points = Column(Integer, default=0)
@@ -40,7 +41,7 @@ class Team(Base):
     # Precise Optimization & Constraints
     __table_args__ = (
         CheckConstraint("purse_balance >= 0", name="check_purse_non_negative"),
-        CheckConstraint("players_count <= 25", name="check_squad_limit"),
+        CheckConstraint(f"players_count <= {MAX_SQUAD_SIZE}", name="check_squad_limit"),
         # Index for Lightning Fast Leaderboard
         Index("idx_team_rank", total_points.desc(), purse_balance.desc()),
     )
@@ -57,7 +58,7 @@ class Player(Base):
     points = Column(Integer, default=0)
     set_number = Column(Integer, default=1)
     set_name = Column(String, default="Marquee Players")
-    base_price = Column(Numeric(12, 2), default=2000000) # Default 20L
+    base_price = Column(Numeric(12, 2), default=DEFAULT_BASE_PRICE) # ₹20 L, in rupees
     sold_price = Column(Numeric(12, 2), nullable=True)
     
     is_sold = Column(Boolean, default=False)
@@ -72,7 +73,7 @@ class Bid(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     player_id = Column(UUID(as_uuid=True), ForeignKey("players.id", ondelete="CASCADE"))
     team_id = Column(UUID(as_uuid=True), ForeignKey("teams.id", ondelete="CASCADE"))
-    amount = Column(Numeric(10,2))
+    amount = Column(Numeric(12, 2))  # rupees
     timestamp = Column(DateTime(timezone=True), server_default=func.now())
 
     # Optimization

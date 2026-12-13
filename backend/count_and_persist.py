@@ -2,6 +2,7 @@ import asyncio
 from sqlalchemy import select, func, update
 from app.models.all_models import Player, Team
 from app.db.session import async_session_maker
+from app.core.constants import DEFAULT_PURSE, CRORE
 import sys
 import os
 
@@ -19,14 +20,13 @@ async def count_and_persist():
         result = await session.execute(select(Player.name).order_by(Player.name).limit(10))
         names = [row[0] for row in result.all()]
         
-        # 3. Update Team Purses to 100 Crore (1,000,000,000)
-        # Assuming 1 Crore = 10,000,000, so 100 Crore = 1,000,000,000
-        await session.execute(update(Team).values(purse_balance=1000000000.0))
+        # 3. Reset Team Purses to the standard starting purse
+        await session.execute(update(Team).values(purse_balance=DEFAULT_PURSE))
         await session.commit()
         
         print(f"Total Players in Database: {count}")
         print(f"Sample Players: {', '.join(names)}...")
-        print("Successfully updated all team purses to ₹100 Crore.")
+        print(f"Successfully updated all team purses to ₹{DEFAULT_PURSE // CRORE} Crore.")
 
 if __name__ == "__main__":
     # Ensure backend path is in sys.path

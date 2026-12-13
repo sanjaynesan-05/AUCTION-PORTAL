@@ -8,9 +8,24 @@ export async function fetchFromBackend(endpoint: string, options: RequestInit = 
             ...options.headers,
         },
     });
-    if (!response.ok) throw new Error(`API Error: ${response.statusText}`);
+    if (!response.ok) {
+        // Surface FastAPI's `detail` message (e.g. "Insufficient purse") when present
+        let message = `API Error: ${response.status} ${response.statusText}`;
+        try {
+            const body = await response.json();
+            if (typeof body?.detail === 'string') message = body.detail;
+        } catch {
+            // Non-JSON error body: keep the status text
+        }
+        throw new Error(message);
+    }
     return response.json();
 }
+
+// The backend works in rupees; the UI works in lakhs.
+export const LAKH = 100000;
+export const toRupees = (lakhs: number) => Math.round(lakhs * LAKH);
+export const toLakhs = (rupees: number | string) => Number(rupees) / LAKH;
 
 export const socketUrl = 'wss://auction-portal-1.onrender.com/ws';
 

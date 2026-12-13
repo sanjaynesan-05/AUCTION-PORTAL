@@ -2,6 +2,7 @@ import asyncio
 import json
 from app.models.all_models import Team
 from app.db.session import async_session_maker
+from app.core.constants import DEFAULT_PURSE
 
 async def seed_teams():
     json_path = "ipl_auction_dataset.json"
@@ -18,7 +19,7 @@ async def seed_teams():
                     color=team_data.get('color'),
                     primary_color=team_data.get('primary_color'),
                     secondary_color=team_data.get('secondary_color'),
-                    purse_balance=team_data.get('purse_balance', 1200000000) # 120 Cr
+                    purse_balance=team_data.get('purse_balance', DEFAULT_PURSE)
                 )
                 session.add(team)
         print(f"Seeded {len(data['teams'])} teams.")

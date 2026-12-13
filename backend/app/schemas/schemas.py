@@ -1,12 +1,15 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List
 from uuid import UUID
 from datetime import datetime
+from app.core.constants import DEFAULT_PURSE, DEFAULT_BASE_PRICE
+
+# All money fields are in rupees.
 
 class TeamBase(BaseModel):
     name: str
     code: str
-    purse_balance: float = 120000000.0
+    purse_balance: float = DEFAULT_PURSE
     total_points: int = 0
     players_count: int = 0
 
@@ -26,7 +29,7 @@ class PlayerBase(BaseModel):
     image: Optional[str] = None
     set_number: int = 1
     set_name: str = "Marquee Players"
-    base_price: int = 20
+    base_price: float = DEFAULT_BASE_PRICE
     sold_price: Optional[float] = None
 
 class PlayerCreate(PlayerBase):
@@ -64,3 +67,8 @@ class AuctionStateResponse(BaseModel):
 class BidRequest(BaseModel):
     team_id: Optional[UUID] = None
     amount: float
+
+class SaleRequest(BaseModel):
+    player_id: Optional[UUID] = None
+    team_id: Optional[UUID] = None
+    amount: Optional[float] = Field(default=None, gt=0)
