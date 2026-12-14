@@ -350,6 +350,7 @@ def fetch(refresh):
             and (refresh or p["name"] not in manifest)]
     print(f"{len(players)} players; looking up {len(todo)} on Wikipedia...", flush=True)
     if not todo:
+        save_manifest(manifest)  # manual photos may still have changed
         return manifest
 
     # 2. Find each player's article: likely titles first (batched), then a strict search
