@@ -1,0 +1,185 @@
+team_code,name,role,nationality,points
+CSK,Ruturaj Gaikwad,Batter,India,86
+CSK,Sanju Samson,Wicketkeeper,India,88
+CSK,Shivam Dube,All-rounder,India,84
+CSK,Noor Ahmad,Bowler,Afghanistan,86
+CSK,Dewald Brevis,Batter,South Africa,82
+CSK,Ayush Mhatre,Batter,India,78
+CSK,Urvil Patel,Wicketkeeper,India,72
+CSK,Kartik Sharma,Wicketkeeper,India,70
+CSK,Sarfaraz Khan,Batter,India,74
+CSK,Akeal Hosein,Bowler,West Indies,76
+CSK,Mukesh Choudhary,Bowler,India,68
+CSK,Jamie Overton,All-rounder,England,76
+CSK,Ramakrishna Ghosh,All-rounder,India,64
+CSK,Gurjapneet Singh,Bowler,India,66
+CSK,Anshul Kamboj,Bowler,India,74
+CSK,Shreyas Gopal,Bowler,India,68
+CSK,Rahul Chahar,Bowler,India,72
+CSK,Jack Edwards,All-rounder,Australia,68
+CSK,Liam Livingstone,All-rounder,England,82
+MI,Jasprit Bumrah,Bowler,India,98
+MI,Suryakumar Yadav,Batter,India,92
+MI,Rohit Sharma,Batter,India,88
+MI,Tilak Varma,Batter,India,86
+MI,Arshdeep Singh,Bowler,India,90
+MI,Mitchell Santner,All-rounder,New Zealand,82
+MI,Will Jacks,All-rounder,England,82
+MI,Ryan Rickelton,Wicketkeeper,South Africa,80
+MI,Quinton de Kock,Wicketkeeper,South Africa,82
+MI,Corbin Bosch,All-rounder,South Africa,74
+MI,Naman Dhir,All-rounder,India,74
+MI,Ashwani Kumar,Bowler,India,70
+MI,Raghu Sharma,Bowler,India,64
+MI,Raj Angad Bawa,All-rounder,India,66
+MI,Shardul Thakur,All-rounder,India,76
+MI,Sherfane Rutherford,Batter,West Indies,76
+RCB,Virat Kohli,Batter,India,96
+RCB,Rajat Patidar,Batter,India,84
+RCB,Phil Salt,Wicketkeeper,England,88
+RCB,Josh Hazlewood,Bowler,Australia,90
+RCB,Bhuvneshwar Kumar,Bowler,India,86
+RCB,Krunal Pandya,All-rounder,India,84
+RCB,Tim David,Batter,Australia,84
+RCB,Jitesh Sharma,Wicketkeeper,India,80
+RCB,Devdutt Padikkal,Batter,India,78
+RCB,Venkatesh Iyer,All-rounder,India,78
+RCB,Romario Shepherd,All-rounder,West Indies,78
+RCB,Yash Dayal,Bowler,India,76
+RCB,Suyash Sharma,Bowler,India,74
+RCB,Rasikh Dar,Bowler,India,70
+RCB,Nuwan Thushara,Bowler,Sri Lanka,74
+RCB,Jacob Duffy,Bowler,New Zealand,74
+RCB,Jordan Cox,Wicketkeeper,England,72
+RCB,Abhinandan Singh,Bowler,India,64
+RCB,Kanishk Chouhan,All-rounder,India,64
+RCB,Vicky Ostwal,Bowler,India,64
+KKR,Sunil Narine,All-rounder,West Indies,92
+KKR,Varun Chakaravarthy,Bowler,India,92
+KKR,Rinku Singh,Batter,India,84
+KKR,Cameron Green,All-rounder,Australia,88
+KKR,Harshit Rana,Bowler,India,82
+KKR,Angkrish Raghuvanshi,Batter,India,78
+KKR,Ramandeep Singh,All-rounder,India,74
+KKR,Vaibhav Arora,Bowler,India,76
+KKR,Rovman Powell,Batter,West Indies,76
+KKR,Finn Allen,Batter,New Zealand,78
+KKR,Tim Seifert,Wicketkeeper,New Zealand,74
+KKR,Manish Pandey,Batter,India,70
+KKR,Anukul Roy,All-rounder,India,68
+KKR,Kartik Tyagi,Bowler,India,68
+KKR,Prashant Solanki,Bowler,India,64
+KKR,Sarthak Ranjan,Batter,India,62
+KKR,Saurabh Dubey,Bowler,India,62
+SRH,Pat Cummins,Bowler,Australia,92
+SRH,Abhishek Sharma,All-rounder,India,92
+SRH,Heinrich Klaasen,Wicketkeeper,South Africa,92
+SRH,Ishan Kishan,Wicketkeeper,India,84
+SRH,Nitish Kumar Reddy,All-rounder,India,82
+SRH,Brydon Carse,All-rounder,England,76
+SRH,Harsh Dubey,All-rounder,India,72
+SRH,Aniket Verma,Batter,India,74
+SRH,Eshan Malinga,Bowler,Sri Lanka,72
+SRH,Khaleel Ahmed,Bowler,India,80
+SRH,Nathan Ellis,Bowler,Australia,80
+SRH,T Natarajan,Bowler,India,76
+SRH,Krains Fuletra,Bowler,India,62
+SRH,Praful Hinge,Bowler,India,62
+SRH,Sakib Hussain,Bowler,India,64
+SRH,Salil Arora,Wicketkeeper,India,64
+SRH,Shivang Kumar,All-rounder,India,62
+SRH,Smaran Ravichandran,Batter,India,66
+DC,Axar Patel,All-rounder,India,88
+DC,KL Rahul,Wicketkeeper,India,88
+DC,Rishabh Pant,Wicketkeeper,India,90
+DC,Tristan Stubbs,Batter,South Africa,82
+DC,David Miller,Batter,South Africa,80
+DC,Kyle Jamieson,Bowler,New Zealand,78
+DC,Lungi Ngidi,Bowler,South Africa,78
+DC,Mukesh Kumar,Bowler,India,74
+DC,Ashutosh Sharma,Batter,India,76
+DC,Sameer Rizvi,Batter,India,72
+DC,Vipraj Nigam,All-rounder,India,72
+DC,Prithvi Shaw,Batter,India,70
+DC,Auqib Nabi,Bowler,India,68
+DC,Madhav Tiwari,All-rounder,India,62
+DC,Tripurana Vijay,Bowler,India,62
+DC,Zeeshan Ansari,Bowler,India,64
+PBKS,Shreyas Iyer,Batter,India,90
+PBKS,Hardik Pandya,All-rounder,India,92
+PBKS,Marco Jansen,All-rounder,South Africa,84
+PBKS,Marcus Stoinis,All-rounder,Australia,80
+PBKS,Yuzvendra Chahal,Bowler,India,86
+PBKS,Prabhsimran Singh,Wicketkeeper,India,80
+PBKS,Priyansh Arya,Batter,India,80
+PBKS,Shashank Singh,Batter,India,78
+PBKS,Azmatullah Omarzai,All-rounder,Afghanistan,80
+PBKS,Harpreet Brar,Bowler,India,72
+PBKS,Vyshak Vijaykumar,Bowler,India,70
+PBKS,Yash Thakur,Bowler,India,70
+PBKS,Xavier Bartlett,Bowler,Australia,72
+PBKS,Ben Dwarshuis,Bowler,Australia,70
+PBKS,Cooper Connolly,All-rounder,Australia,70
+PBKS,Musheer Khan,All-rounder,India,66
+PBKS,Harnoor Pannu,Batter,India,62
+PBKS,Suryansh Shedge,All-rounder,India,64
+PBKS,Vishnu Vinod,Wicketkeeper,India,64
+RR,Yashasvi Jaiswal,Batter,India,92
+RR,Riyan Parag,All-rounder,India,84
+RR,Vaibhav Sooryavanshi,Batter,India,84
+RR,Ravindra Jadeja,All-rounder,India,90
+RR,Dhruv Jurel,Wicketkeeper,India,80
+RR,Jofra Archer,Bowler,England,86
+RR,Ravi Bishnoi,Bowler,India,80
+RR,Mohammed Shami,Bowler,India,82
+RR,Sandeep Sharma,Bowler,India,78
+RR,Nandre Burger,Bowler,South Africa,74
+RR,Dasun Shanaka,All-rounder,Sri Lanka,72
+RR,Donovan Ferreira,Wicketkeeper,South Africa,72
+RR,Lhuan-dre Pretorius,Wicketkeeper,South Africa,72
+RR,Shubham Dubey,Batter,India,70
+RR,Manimaran Siddharth,Bowler,India,68
+RR,Aman Rao Perala,Batter,India,64
+RR,Brijesh Sharma,Bowler,India,62
+RR,Sushant Mishra,Bowler,India,64
+RR,Yash Raj Punja,Bowler,India,62
+GT,Shubman Gill,Batter,India,94
+GT,Sai Sudharsan,Batter,India,90
+GT,Jos Buttler,Wicketkeeper,England,90
+GT,Rashid Khan,Bowler,Afghanistan,92
+GT,Mohammed Siraj,Bowler,India,86
+GT,Kagiso Rabada,Bowler,South Africa,88
+GT,Prasidh Krishna,Bowler,India,84
+GT,Washington Sundar,All-rounder,India,80
+GT,Rahul Tewatia,All-rounder,India,76
+GT,R Sai Kishore,Bowler,India,78
+GT,Jason Holder,All-rounder,West Indies,78
+GT,Glenn Phillips,All-rounder,New Zealand,80
+GT,Harshal Patel,Bowler,India,80
+GT,Tom Banton,Wicketkeeper,England,72
+GT,Anuj Rawat,Wicketkeeper,India,68
+GT,Kumar Kushagra,Wicketkeeper,India,66
+GT,Jayant Yadav,All-rounder,India,66
+GT,Gurnoor Singh Brar,Bowler,India,66
+GT,Mohammed Arshad Khan,All-rounder,India,70
+GT,Manav Suthar,Bowler,India,66
+GT,Nishant Sindhu,All-rounder,India,66
+GT,Ashok Sharma,Bowler,India,62
+LSG,Nicholas Pooran,Wicketkeeper,West Indies,92
+LSG,Aiden Markram,Batter,South Africa,84
+LSG,Mitchell Marsh,All-rounder,Australia,86
+LSG,Josh Inglis,Wicketkeeper,Australia,82
+LSG,Kuldeep Yadav,Bowler,India,88
+LSG,Sam Curran,All-rounder,England,84
+LSG,Mayank Yadav,Bowler,India,80
+LSG,Ayush Badoni,Batter,India,78
+LSG,Abdul Samad,Batter,India,76
+LSG,Digvesh Rathi,Bowler,India,78
+LSG,Prince Yadav,Bowler,India,70
+LSG,Akash Singh,Bowler,India,68
+LSG,Mohsin Khan,Bowler,India,74
+LSG,Shahbaz Ahmed,All-rounder,India,72
+LSG,Arjun Tendulkar,All-rounder,India,64
+LSG,Arshin Kulkarni,All-rounder,India,64
+LSG,Akshat Raghuwanshi,Batter,India,64
+LSG,Mukul Choudhary,Batter,India,64

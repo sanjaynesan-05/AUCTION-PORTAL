@@ -22,7 +22,12 @@ if config.config_file_name is not None:
 # add your model's MetaData object here
 # for 'autogenerate' support
 from app.models.all_models import Base
+from app.db.session import DATABASE_URL
 target_metadata = Base.metadata
+
+# Use the app's DATABASE_URL (env var or backend/.env), never alembic.ini.
+# '%' is escaped because Alembic's config uses ConfigParser interpolation.
+config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

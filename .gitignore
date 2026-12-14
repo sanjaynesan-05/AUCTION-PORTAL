@@ -22,3 +22,13 @@ dist-ssr
 *.sw?
 .env
 backend/.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+backend/.venv/
+.pytest_cache/
+
+# Player photos (fetched by backend/fetch_player_images.py, ~22 MB)
+public/players/

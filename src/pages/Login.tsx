@@ -1,237 +1,178 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, Bot, Lock, User as UserIcon, Users } from 'lucide-react';
 import { useRole } from '../context/RoleContext';
-import { mockUsers } from '../data/mockUsers';
-import { mockTeams } from '../data/mockTeams';
-import { Crown, ArrowRight, Trophy, Users, LogIn, Sparkles } from 'lucide-react';
+import { mockUsers, homeRoute, TEAM_CODES } from '../data/mockUsers';
+import { fetchFromBackend } from '../utils/api';
+import { mapTeam, type Team } from '../store/useAuctionStore';
+import { Button, Field, GlassPanel, Input, TeamCrest } from '../components/ui';
+import { teamStyle } from '../lib/teamColor';
 
 export default function Login() {
   const [credentials, setCredentials] = useState({ username: '', password: '' });
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<'login' | 'quick'>('login');
+  const [teams, setTeams] = useState<Team[]>([]);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const { login } = useRole();
   const navigate = useNavigate();
+
+  // Crests for the team picker; plain codes if the server isn't up yet
+  useEffect(() => {
+    fetchFromBackend('/teams/leaderboard')
+      .then(ts => setTeams((ts as unknown[]).map(mapTeam)))
+      .catch(() => undefined);
+  }, []);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
 
-    // Simulate a very brief loading state for UX
+    // A very brief loading state for feedback
     setTimeout(() => {
       const user = mockUsers.find(u =>
-        u.username === credentials.username &&
+        u.username === credentials.username.trim().toLowerCase() &&
         u.password === credentials.password
       );
 
       if (user) {
         login(user);
-        // Navigate to appropriate dashboard based on role
-        const dashboardRoute = user.role === 'admin' ? '/admin' : '/presenter';
-        navigate(dashboardRoute);
+        navigate(homeRoute(user));
       } else {
-        setError('Invalid credentials');
+        setError('That username and password don’t match.');
         setIsLoading(false);
       }
     }, 300);
   };
 
-  const handleQuickLogin = (role: 'admin' | 'presenter') => {
-    const user = mockUsers.find(u => u.role === role);
-
-    if (user) {
-      login(user);
-      // Navigate to appropriate dashboard based on role
-      const dashboardRoute = user.role === 'admin' ? '/admin' : '/presenter';
-      navigate(dashboardRoute);
-    }
+  // Picking a team only fills in its username; the password is still required,
+  // so nobody on the network can bid for a team that isn't theirs.
+  const pickTeam = (code: string) => {
+    setCredentials({ username: code.toLowerCase(), password: '' });
+    setError('');
+    passwordRef.current?.focus();
   };
 
+  const picked = credentials.username.trim().toUpperCase();
+  const pickedTeam = teams.find(t => t.shortName === picked);
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
-      {/* Enhanced Background */}
-      <div className="absolute inset-0">
-        <div className="absolute top-20 left-20 w-96 h-96 bg-yellow-400/10 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute bottom-20 right-20 w-96 h-96 bg-blue-400/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-purple-400/5 rounded-full blur-2xl"></div>
-      </div>
-
-      <div className="relative min-h-screen flex items-center justify-center p-4">
-        <div className="w-full max-w-4xl">
-
-          {/* Header */}
-          <div className="text-center mb-8">
-            <div className="flex items-center justify-center mb-6">
-              <div className="w-20 h-20 bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 rounded-2xl flex items-center justify-center shadow-2xl">
-                <Trophy className="w-10 h-10 text-white" />
-              </div>
-            </div>
-            <h1 className="text-5xl lg:text-6xl font-bold text-white mb-2">
-              IPL Auction
-              <span className="text-yellow-400 block text-xl lg:text-2xl font-light mt-2">Portal 2025</span>
-            </h1>
-            <p className="text-xl text-gray-300 max-w-2xl mx-auto">
-              Experience the thrill of cricket's biggest auction with real-time bidding and professional management
-            </p>
+    <div className="stage grain min-h-screen" style={pickedTeam ? teamStyle(pickedTeam.color) : undefined}>
+      <div className="relative z-10 mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[1.1fr_minmax(0,440px)] lg:gap-16">
+        {/* Event mark (below the form on phones, where teams sign in) */}
+        <div className="order-2 lg:order-1">
+          <div className="hidden items-center gap-3 lg:flex">
+            <span className="flex h-10 w-10 items-center justify-center rounded-ctl bg-gold text-xs font-black text-ink-950">IPL</span>
+            <span className="eyebrow text-mid">Auction portal</span>
           </div>
+          <h1 className="display mt-6 text-[clamp(4rem,12vw,9.5rem)] leading-[0.8] text-hi">
+            Auction
+            <span className="block text-gold">2027</span>
+          </h1>
+          <div className="mt-6 h-px w-24 bg-gradient-to-r from-gold to-transparent" />
+          <p className="mt-5 max-w-md text-base text-mid">
+            Ten franchises, one hammer. Sign in to run the room, put it on the big screen or bid for your team.
+          </p>
 
-          {/* Main Login Card */}
-          <div className="bg-white/10 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 overflow-hidden">
-            <div className="p-8 lg:p-12">
+          <Link
+            to="/simulator"
+            className="surface group mt-8 flex max-w-md items-center gap-4 px-4 py-3.5 transition-colors hover:border-gold/40"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-ctl border border-gold/30 bg-gold/10 text-gold">
+              <Bot className="h-5 w-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-hi">Play solo against the computer</span>
+              <span className="block text-xs text-lo">Mega or 2027 mini auction · 9 computer teams · no sign-in</span>
+            </span>
+            <ArrowRight className="h-4 w-4 text-lo transition-transform group-hover:translate-x-0.5 group-hover:text-gold" />
+          </Link>
+          <Link to="/players" className="mt-3 inline-flex items-center gap-1.5 text-xs text-lo transition-colors hover:text-hi">
+            <Users className="h-3.5 w-3.5" /> Browse the player roster
+          </Link>
+        </div>
 
-              {/* Tab Navigation */}
-              <div className="flex rounded-xl bg-white/5 p-1 mb-8">
-                <button
-                  onClick={() => setActiveTab('login')}
-                  className={`flex-1 py-3 px-6 rounded-lg font-medium transition-all duration-200 ${
-                    activeTab === 'login'
-                      ? 'bg-yellow-400 text-black shadow-lg'
-                      : 'text-gray-300 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <LogIn className="w-4 h-4 inline mr-2" />
-                  Sign In
-                </button>
-                <button
-                  onClick={() => setActiveTab('quick')}
-                  className={`flex-1 py-3 px-6 rounded-lg font-medium transition-all duration-200 ${
-                    activeTab === 'quick'
-                      ? 'bg-yellow-400 text-black shadow-lg'
-                      : 'text-gray-300 hover:text-white hover:bg-white/10'
-                  }`}
-                >
-                  <Sparkles className="w-4 h-4 inline mr-2" />
-                  Quick Access
-                </button>
-              </div>
+        {/* Sign in */}
+        <div className="order-1 lg:order-2">
+          <div className="mb-4 flex items-center gap-2.5 lg:hidden">
+            <span className="flex h-8 w-8 items-center justify-center rounded-ctl bg-gold text-2xs font-black text-ink-950">IPL</span>
+            <span className="display text-2xl text-hi">Auction <span className="text-gold">2027</span></span>
+          </div>
+          <GlassPanel padded={false} className="overflow-hidden">
+            <div className="h-1 bg-team" />
+            <div className="p-6 sm:p-8">
+              <h2 className="display text-4xl text-hi">Sign in</h2>
+              <p className="mt-1 text-sm text-mid">Admin, presenter or team.</p>
 
-              {/* Login Form Tab */}
-              {activeTab === 'login' && (
-                <div className="space-y-6">
-                  <div className="text-center mb-8">
-                    <h2 className="text-2xl font-bold text-white mb-2">Welcome Back</h2>
-                    <p className="text-gray-400">Enter your credentials to access the portal</p>
-                  </div>
+              <form onSubmit={handleLogin} className="mt-6 space-y-4">
+                <Field label="Username">
+                  <Input
+                    id="username"
+                    leading={<UserIcon className="h-4 w-4" />}
+                    value={credentials.username}
+                    onChange={e => setCredentials(prev => ({ ...prev, username: e.target.value }))}
+                    placeholder="Enter your username"
+                    autoComplete="username"
+                    required
+                    aria-label="Username"
+                    aria-describedby={error ? 'login-error' : undefined}
+                  />
+                </Field>
+                <Field label="Password">
+                  <Input
+                    ref={passwordRef}
+                    id="password"
+                    type="password"
+                    leading={<Lock className="h-4 w-4" />}
+                    value={credentials.password}
+                    onChange={e => setCredentials(prev => ({ ...prev, password: e.target.value }))}
+                    placeholder="Enter your password"
+                    autoComplete="current-password"
+                    required
+                    aria-label="Password"
+                    aria-describedby={error ? 'login-error' : undefined}
+                  />
+                </Field>
 
-                  <form onSubmit={handleLogin} className="space-y-6">
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">
-                          Username
-                        </label>
-                        <input
-                          type="text"
-                          id="username"
-                          value={credentials.username}
-                          onChange={(e) => setCredentials(prev => ({ ...prev, username: e.target.value }))}
-                          className="w-full px-4 py-4 bg-white/5 border border-white/20 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent transition-all text-lg"
-                          placeholder="Enter your username"
-                          required
-                          aria-label="Username"
-                          aria-describedby={error ? "login-error" : undefined}
-                        />
-                      </div>
+                {error && (
+                  <p id="login-error" role="alert" aria-live="polite" className="rounded-ctl border border-live/30 bg-live/10 px-3 py-2.5 text-sm text-live">
+                    {error}
+                  </p>
+                )}
 
-                      <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">
-                          Password
-                        </label>
-                        <input
-                          type="password"
-                          id="password"
-                          value={credentials.password}
-                          onChange={(e) => setCredentials(prev => ({ ...prev, password: e.target.value }))}
-                          className="w-full px-4 py-4 bg-white/5 border border-white/20 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent transition-all text-lg"
-                          placeholder="Enter your password"
-                          required
-                          aria-label="Password"
-                          aria-describedby={error ? "login-error" : undefined}
-                        />
-                      </div>
-                    </div>
+                <Button type="submit" variant="primary" size="lg" disabled={isLoading} className="w-full">
+                  {isLoading ? 'Signing in…' : <>Sign in <ArrowRight className="h-4 w-4" /></>}
+                </Button>
+              </form>
 
-                    {error && (
-                      <div
-                        id="login-error"
-                        className="bg-red-500/20 border border-red-500/50 rounded-xl p-4 text-red-300 text-sm text-center"
-                        role="alert"
-                        aria-live="polite"
+              {/* Team picker: fills in the username, the team still types its password */}
+              <div className="mt-7 border-t border-line pt-5">
+                <p className="eyebrow">Bidding for a team? Tap it</p>
+                <div className="mt-3 grid grid-cols-5 gap-2">
+                  {TEAM_CODES.map(code => {
+                    const team = teams.find(t => t.shortName === code);
+                    const active = picked === code;
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => pickTeam(code)}
+                        style={team ? teamStyle(team.color) : undefined}
+                        aria-pressed={active}
+                        className={`flex flex-col items-center gap-1 rounded-ctl border py-2 transition-colors ${
+                          active ? 'border-team/60 bg-team/15' : 'border-line bg-white/[0.03] hover:border-white/15 hover:bg-white/[0.06]'
+                        }`}
                       >
-                        {error}
-                      </div>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={isLoading}
-                      className="w-full bg-gradient-to-r from-yellow-400 to-orange-500 text-black font-bold py-4 px-6 rounded-xl hover:from-yellow-500 hover:to-orange-600 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:ring-offset-2 focus:ring-offset-transparent transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-lg shadow-lg"
-                    >
-                      {isLoading ? (
-                        <div className="w-6 h-6 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
-                      ) : (
-                        <>
-                          Sign In <ArrowRight className="w-5 h-5 ml-2" />
-                        </>
-                      )}
-                    </button>
-                  </form>
+                        <TeamCrest logo={team?.logo} shortName={code} color={team?.color} className="h-8 w-8" />
+                        <span className={`text-2xs font-bold tracking-wider ${active ? 'text-hi' : 'text-mid'}`}>{code}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
-
-              {/* Quick Access Tab */}
-              {activeTab === 'quick' && (
-                <div className="space-y-8">
-                  <div className="text-center">
-                    <h2 className="text-2xl font-bold text-white mb-2">Quick Access</h2>
-                    <p className="text-gray-400">Choose your role to get started instantly</p>
-                  </div>
-
-                  {/* Admin & Presenter Quick Access */}
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <button
-                      onClick={() => handleQuickLogin('admin')}
-                      className="group relative overflow-hidden bg-gradient-to-r from-yellow-400/20 to-orange-500/20 border border-yellow-400/30 rounded-2xl p-6 hover:from-yellow-400/30 hover:to-orange-500/30 transition-all duration-300 hover:scale-105 hover:shadow-2xl"
-                    >
-                      <div className="flex items-center space-x-4">
-                        <div className="w-12 h-12 bg-yellow-400 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
-                          <Crown className="w-6 h-6 text-black" />
-                        </div>
-                        <div className="text-left">
-                          <h3 className="text-lg font-bold text-white">Admin</h3>
-                          <p className="text-sm text-gray-300">Full system control & bidding</p>
-                        </div>
-                      </div>
-                      <div className="absolute inset-0 bg-gradient-to-r from-yellow-400/10 to-orange-500/10 opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl"></div>
-                    </button>
-
-                    <button
-                      onClick={() => handleQuickLogin('presenter')}
-                      className="group relative overflow-hidden bg-gradient-to-r from-blue-400/20 to-purple-500/20 border border-blue-400/30 rounded-2xl p-6 hover:from-blue-400/30 hover:to-purple-500/30 transition-all duration-300 hover:scale-105 hover:shadow-2xl"
-                    >
-                      <div className="flex items-center space-x-4">
-                        <div className="w-12 h-12 bg-blue-400 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
-                          <Trophy className="w-6 h-6 text-white" />
-                        </div>
-                        <div className="text-left">
-                          <h3 className="text-lg font-bold text-white">Presenter</h3>
-                          <p className="text-sm text-gray-300">Live auction display</p>
-                        </div>
-                      </div>
-                      <div className="absolute inset-0 bg-gradient-to-r from-blue-400/10 to-purple-500/10 opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl"></div>
-                    </button>
-                  </div>
-                </div>
-              )}
+              </div>
             </div>
-          </div>
-
-          {/* Footer */}
-          <div className="text-center mt-8">
-            <p className="text-gray-400 text-sm">
-              Professional IPL Auction Management System
-            </p>
-          </div>
+          </GlassPanel>
         </div>
       </div>
     </div>

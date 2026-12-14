@@ -1,29 +1,27 @@
 import { create } from 'zustand';
-import { fetchFromBackend } from '../utils/api';
+import { fetchFromBackend, toLakhs } from '../utils/api';
+
+// All money in the store is in LAKHS (the backend uses rupees; see utils/api.ts).
 
 export interface Player {
   id: string;
   name: string;
   role: string;
   nationality: string;
-  age: number;
+  age: number | null;
   image: string;
   sold: boolean;
+  unsold: boolean;
+  /** In a squad as a 2027 retention (MINI mode): already there, no price */
+  retained: boolean;
+  /** Retained by a team in real life (true in both modes) */
+  realRetention: boolean;
   teamId?: string;
   setNumber: number;
   setName: string;
   basePrice: number;
   points: number;
   price?: number;
-  battingStyle?: string;
-  bowlingStyle?: string;
-  stats?: {
-    matches: number;
-    runs: number;
-    wickets: number;
-    average: number;
-    strikeRate: number;
-  };
 }
 
 export interface Team {
@@ -31,6 +29,8 @@ export interface Team {
   name: string;
   shortName: string;
   purse: number;
+  /** Purse the team entered the auction with (after retentions), in lakhs */
+  startingPurse: number;
   logo: string;
   players: string[];
   color: string;
@@ -38,6 +38,7 @@ export interface Team {
   secondaryColor: string;
   rank?: number;
   totalPoints?: number;
+  playersCount?: number;
 }
 
 export interface BidHistoryItem {
@@ -46,49 +47,111 @@ export interface BidHistoryItem {
   timestamp: number;
 }
 
-interface AuctionState {
+/** Outcome of the last player to go under the hammer; drives the SOLD / UNSOLD banner. */
+export interface AuctionResult {
+  type: 'SOLD' | 'UNSOLD';
+  playerId: string;
+  teamId?: string;
+  price?: number;
+  at: number;
+}
+
+/** Starting purse per team in lakhs (₹130 Cr). Mirrors DEFAULT_PURSE in backend/app/core/constants.py. */
+export const STARTING_PURSE_LAKHS = 13000;
+
+/** Max players per squad. Mirrors MAX_SQUAD_SIZE in backend/app/core/constants.py. */
+export const MAX_SQUAD_SIZE = 25;
+
+export type AuctionStatus = 'WAITING' | 'ACTIVE' | 'PAUSED' | 'COMPLETED';
+
+/** MINI: real 2027 retained squads and purses. MEGA: fresh auction, everyone in the pool. */
+export type AuctionMode = 'MINI' | 'MEGA';
+
+export const MAX_OVERSEAS = 8;
+export const isOverseas = (p: { nationality: string }) => (p.nationality || 'India').trim().toLowerCase() !== 'india';
+
+/** IPL bid increments, in lakhs: +5L up to 1 Cr, +10L to 2 Cr, +20L to 5 Cr, +25L beyond. */
+export function getNextBidIncrement(currentBid: number): number {
+  if (currentBid < 100) return 5;
+  if (currentBid < 200) return 10;
+  if (currentBid < 500) return 20;
+  return 25;
+}
+
+export const isAvailable = (p: Player) => !p.sold && !p.unsold;
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- raw API payloads */
+export const mapPlayer = (p: any): Player => ({
+  id: p.id,
+  name: p.name,
+  role: p.role,
+  nationality: p.nationality,
+  age: p.age ?? null,
+  image: p.image || '',
+  sold: Boolean(p.is_sold),
+  unsold: Boolean(p.is_unsold),
+  retained: Boolean(p.is_retained && p.is_sold && p.sold_price == null),
+  realRetention: Boolean(p.is_retained),
+  teamId: p.team_id ?? undefined,
+  setNumber: p.set_number,
+  setName: p.set_name,
+  basePrice: toLakhs(p.base_price ?? 0),
+  points: p.points ?? 0,
+  price: p.sold_price ? toLakhs(p.sold_price) : undefined,
+});
+
+export const mapTeam = (t: any): Team => ({
+  id: t.id,
+  name: t.name,
+  shortName: t.code,
+  purse: toLakhs(t.purse_balance),
+  startingPurse: t.starting_purse != null ? toLakhs(t.starting_purse) : STARTING_PURSE_LAKHS,
+  logo: t.logo_url || '',
+  players: [],
+  color: t.color || '#000',
+  primaryColor: t.primary_color || '#000',
+  secondaryColor: t.secondary_color || '#fff',
+  rank: t.rank,
+  totalPoints: t.total_points,
+  playersCount: t.players_count,
+});
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+interface AuctionStore {
   players: Player[];
   teams: Team[];
-  currentIndex: number;
+  status: AuctionStatus;
+  mode: AuctionMode;
   currentPlayer: Player | null;
+  /** True once the auction has begun: a player is up, or anyone has been sold/unsold. */
   auctionStarted: boolean;
   auctionPaused: boolean;
   currentBid: number;
   currentBidder: string | null;
   bidHistory: BidHistoryItem[];
-  lastBid?: { amount: number; teamId: string; teamName: string; timestamp: number };
   currentSetName: string | null;
-  lastUpdate: number;
+  lastResult: AuctionResult | null;
+  connected: boolean;
+  loaded: boolean;
+  loadError: string | null;
 
-  // Hydration Actions
-  setPlayers: (players: Player[]) => void;
-  setTeams: (teams: Team[]) => void;
-  updateState: (partial: Partial<AuctionState>) => void;
   fetchInitialData: () => Promise<void>;
-
-  // Business Actions
-  startAuction: () => void;
-  pauseAuction: () => void;
-  resumeAuction: () => void;
-  nextPlayer: () => void;
-  previousPlayer: () => void;
-  setCurrentPlayer: (player: Player | null) => void;
-  placeBid: (teamId: string, amount: number) => void;
-  updateBidDisplay: (amount: number, teamId: string) => void;
-  placeBidFromViewer: (bidAmount: number, teamId: string) => { success: boolean; message: string };
-  getNextBidIncrement: (currentBid: number) => number;
-  markSold: (playerId: string, teamId: string, price: number) => void;
-  markUnsold: (playerId: string) => void;
-  resetAuction: () => void;
-  addPlayer: (player: Omit<Player, 'id'>) => void;
-  removePlayer: (playerId: string) => void;
-  updateTeamPurse: (teamId: string, amount: number) => void;
+  applyBidUpdate: (amount: number, teamId: string | null) => void;
+  applySold: (playerId: string, teamId: string, price: number) => void;
+  applyUnsold: (playerId: string) => void;
+  setTeams: (teams: Team[]) => void;
+  setConnected: (connected: boolean) => void;
+  clearLastResult: () => void;
 }
 
-export const useAuctionStore = create<AuctionState>((set, get) => ({
+const startedFrom = (status: AuctionStatus, players: Player[]) =>
+  status !== 'WAITING' || players.some(p => p.sold || p.unsold);
+
+export const useAuctionStore = create<AuctionStore>((set, get) => ({
   players: [],
   teams: [],
-  currentIndex: 0,
+  status: 'WAITING',
+  mode: 'MINI',
   currentPlayer: null,
   auctionStarted: false,
   auctionPaused: false,
@@ -96,266 +159,86 @@ export const useAuctionStore = create<AuctionState>((set, get) => ({
   currentBidder: null,
   bidHistory: [],
   currentSetName: null,
-  lastUpdate: Date.now(),
-
-  setPlayers: (players) => set({ players }),
-  setTeams: (teams) => set({ teams }),
-  updateState: (partial) => set((state) => ({ ...state, ...partial })),
+  lastResult: null,
+  connected: false,
+  loaded: false,
+  loadError: null,
 
   fetchInitialData: async () => {
     try {
       const [playersData, teamsData, stateData] = await Promise.all([
-        fetchFromBackend('/players'),
+        fetchFromBackend('/players/'),
         fetchFromBackend('/teams/leaderboard'),
-        fetchFromBackend('/auction/state')
+        fetchFromBackend('/auction/state'),
       ]);
-
-      const players = playersData.map((p: any) => ({
-        id: p.id,
-        name: p.name,
-        role: p.role,
-        nationality: p.nationality,
-        age: p.age,
-        image: p.image,
-        sold: p.is_sold,
-        teamId: p.team_id,
-        setNumber: p.set_number,
-        setName: p.set_name,
-        basePrice: parseFloat(p.base_price) / 100000,
-        price: p.sold_price ? parseFloat(p.sold_price) / 100000 : undefined,
-        stats: {
-          matches: 0,
-          runs: 0,
-          wickets: 0,
-          average: 0,
-          strikeRate: 0
-        }
-      }));
-
-      const teams = teamsData.map((t: any) => ({
-        id: t.id,
-        name: t.name,
-        shortName: t.code,
-        purse: parseFloat(t.purse_balance) / 100000, // Lakhs
-        logo: t.logo_url,
-        players: [], // Will be filled if needed or derived
-        color: t.color || '#000',
-        primaryColor: t.primary_color || '#000',
-        secondaryColor: t.secondary_color || '#fff',
-        rank: t.rank,
-        totalPoints: t.total_points
-      }));
+      const players: Player[] = playersData.map(mapPlayer);
+      const status = stateData.status as AuctionStatus;
+      const currentPlayer = players.find(p => p.id === stateData.current_player_id) || null;
+      const currentBid = toLakhs(stateData.current_bid);
+      const bidderChanged = stateData.current_bidder_id !== get().currentBidder;
 
       set({
         players,
-        teams,
-        auctionStarted: stateData.status === 'ACTIVE',
-        auctionPaused: stateData.status === 'PAUSED',
-        currentBid: parseFloat(stateData.current_bid) / 100000,
+        teams: teamsData.map(mapTeam),
+        status,
+        mode: (stateData.mode as AuctionMode) || 'MINI',
+        auctionStarted: startedFrom(status, players),
+        auctionPaused: status === 'PAUSED',
+        currentPlayer,
+        currentBid,
         currentBidder: stateData.current_bidder_id,
-        currentPlayer: players.find((p: any) => p.id === stateData.current_player_id) || null,
-        currentSetName: players.find((p: any) => p.id === stateData.current_player_id)?.setName || null
+        currentSetName: currentPlayer?.setName || null,
+        bidHistory: currentPlayer && currentPlayer.id === get().currentPlayer?.id && !bidderChanged
+          ? get().bidHistory
+          : [],
+        loaded: true,
+        loadError: null,
       });
     } catch (error) {
       console.error('Failed to fetch initial data:', error);
+      set({ loadError: error instanceof Error ? error.message : 'Could not reach the backend' });
     }
   },
 
-  startAuction: () => {
-    const unsoldPlayers = get().players.filter(p => !p.sold);
-    if (unsoldPlayers.length > 0) {
-      set({
-        auctionStarted: true,
-        auctionPaused: false,
-        currentIndex: 0,
-        currentPlayer: unsoldPlayers[0],
-        currentBid: 0,
-        currentBidder: null,
-        bidHistory: [],
-        currentSetName: unsoldPlayers[0].setName,
-      });
-    }
-  },
-
-  pauseAuction: () => set({ auctionPaused: true }),
-  resumeAuction: () => set({ auctionPaused: false }),
-
-  nextPlayer: () => {
+  applyBidUpdate: (amount, teamId) => {
     const state = get();
-    const unsoldPlayers = state.players.filter(p => !p.sold);
-    const nextIndex = state.currentIndex + 1;
-
-    if (nextIndex < unsoldPlayers.length) {
-      set({
-        currentIndex: nextIndex,
-        currentPlayer: unsoldPlayers[nextIndex],
-        currentBid: 0,
-        currentBidder: null,
-        bidHistory: [],
-        currentSetName: unsoldPlayers[nextIndex].setName,
-      });
-    } else {
-      set({
-        currentPlayer: null,
-        auctionStarted: false,
-        currentBid: 0,
-        currentBidder: null,
-        bidHistory: [],
-      });
-    }
-  },
-
-  previousPlayer: () => {
-    const state = get();
-    const unsoldPlayers = state.players.filter(p => !p.sold);
-    const prevIndex = Math.max(0, state.currentIndex - 1);
-
-    if (prevIndex >= 0 && unsoldPlayers[prevIndex]) {
-      set({
-        currentIndex: prevIndex,
-        currentPlayer: unsoldPlayers[prevIndex],
-        currentBid: 0,
-        currentBidder: null,
-        bidHistory: [],
-        currentSetName: unsoldPlayers[prevIndex].setName,
-      });
-    }
-  },
-
-  setCurrentPlayer: (player) => {
-    set({
-      currentPlayer: player,
-      currentBid: 0,
-      currentBidder: null,
-      bidHistory: [],
-      currentSetName: player ? player.setName : null,
-      lastUpdate: Date.now(),
-    });
-  },
-
-  placeBid: (teamId, amount) => {
-    const state = get();
-    const team = state.teams.find(t => t.id === teamId);
-    if (!team) return;
-
     set({
       currentBid: amount,
-      currentBidder: teamId,
-      bidHistory: [
-        ...state.bidHistory,
-        { teamId, amount, timestamp: Date.now() }
-      ],
-      lastUpdate: Date.now(),
+      currentBidder: teamId ?? state.currentBidder,
+      bidHistory: [...state.bidHistory, { teamId: teamId || '', amount, timestamp: Date.now() }],
     });
   },
 
-  updateBidDisplay: (amount, teamId) => {
-    const state = get();
-    // If teamId is null, it's an admin adjustment, so we SHOULD clear the bidder
-    const effectiveBidder = teamId === null ? null : (teamId || state.currentBidder);
-
-    set({
-      currentBid: amount,
-      currentBidder: effectiveBidder,
-      bidHistory: [
-        ...state.bidHistory,
-        { teamId: effectiveBidder || '', amount, timestamp: Date.now() }
-      ],
-      lastUpdate: Date.now(),
-    });
-  },
-
-  getNextBidIncrement: (currentBid) => {
-    const BID_INCREMENT_RULES = [
-      { max: 200, increment: 5 },
-      { max: 500, increment: 10 },
-      { max: 1000, increment: 20 },
-      { max: Infinity, increment: 50 },
-    ];
-    const rule = BID_INCREMENT_RULES.find(rule => currentBid < rule.max);
-    return rule ? rule.increment : 50;
-  },
-
-  placeBidFromViewer: (bidAmount, teamId) => {
-    const state = get();
-    if (!state.auctionStarted || !state.currentPlayer || state.currentPlayer.sold) {
-      return { success: false, message: 'Cannot place bid at this time' };
-    }
-
-    const team = state.teams.find(t => t.id === teamId);
-    if (!team) return { success: false, message: 'Team not found' };
-
-    const minValidBid = state.currentBid;
-
-    if (bidAmount < minValidBid) {
-      return { success: false, message: 'Bid too low' };
-    }
-
-    if (teamId === state.currentBidder) {
-      return { success: false, message: 'Cannot bid consecutively' };
-    }
-
-    if (bidAmount > team.purse) {
-      return { success: false, message: 'Exceeds purse' };
-    }
-
-    return { success: true, message: 'Bid placement pending...' };
-  },
-
-  markSold: (playerId, teamId, price) => {
+  applySold: (playerId, teamId, price) => {
     set(state => {
-      const soldPlayer = state.players.find(p => p.id === playerId);
-      const points = soldPlayer?.points || 0;
-      
+      const players = state.players.map(p =>
+        p.id === playerId ? { ...p, sold: true, unsold: false, teamId, price } : p
+      );
       return {
-        players: state.players.map(p =>
-          p.id === playerId ? { ...p, sold: true, teamId, price } : p
-        ),
-        teams: state.teams.map(t =>
-          t.id === teamId ? { 
-            ...t, 
-            purse: t.purse - price,
-            totalPoints: (t.totalPoints || 0) + points,
-            players: [...t.players, playerId]
-          } : t
-        ),
+        players,
+        currentPlayer: null,
         currentBid: 0,
         currentBidder: null,
         bidHistory: [],
+        auctionStarted: true,
+        lastResult: { type: 'SOLD', playerId, teamId, price, at: Date.now() },
       };
     });
   },
 
-  markUnsold: (playerId) => {
+  applyUnsold: (playerId) => {
     set(state => ({
-      players: state.players.map(p =>
-        p.id === playerId ? { ...p, sold: true, teamId: undefined, price: 0 } : p
-      ),
+      players: state.players.map(p => (p.id === playerId ? { ...p, unsold: true } : p)),
+      currentPlayer: null,
       currentBid: 0,
       currentBidder: null,
       bidHistory: [],
+      auctionStarted: true,
+      lastResult: { type: 'UNSOLD', playerId, at: Date.now() },
     }));
   },
 
-  resetAuction: () => {
-    // Should call backend reset
-  },
-
-  addPlayer: (_player) => {
-    // Local add (ideally backend)
-  },
-
-  removePlayer: (playerId) => {
-    set(state => ({
-      players: state.players.filter(p => p.id !== playerId),
-    }));
-  },
-
-  updateTeamPurse: (teamId, amount) => {
-    set(state => ({
-      teams: state.teams.map(t =>
-        t.id === teamId ? { ...t, purse: amount } : t
-      ),
-    }));
-  },
+  setTeams: (teams) => set({ teams }),
+  setConnected: (connected) => set({ connected }),
+  clearLastResult: () => set({ lastResult: null }),
 }));

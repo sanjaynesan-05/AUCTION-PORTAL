@@ -10,6 +10,7 @@ from sqlalchemy import select, func
 from app.db.session import async_session_maker
 from app.services.auction_service import reset_auction_logic
 from app.models.all_models import Player, Team, Bid, AuctionState
+from app.core.constants import DEFAULT_PURSE
 
 @pytest.mark.asyncio
 async def test_reset_auction_integrity():
@@ -70,7 +71,7 @@ async def test_reset_auction_integrity():
         # 4. VERIFY INTEGRITY
         # Check teams reset
         reloaded_team = await session.get(Team, team.id)
-        assert reloaded_team.purse_balance == 120000000
+        assert reloaded_team.purse_balance == DEFAULT_PURSE
         assert reloaded_team.total_points == 0
         assert reloaded_team.players_count == 0
         

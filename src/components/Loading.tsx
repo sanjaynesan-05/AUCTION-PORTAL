@@ -1,57 +1,15 @@
-import { Loader2 } from 'lucide-react';
-
-interface LoadingSpinnerProps {
-  size?: 'sm' | 'md' | 'lg';
-  message?: string;
-  className?: string;
-}
-
-export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
-  size = 'md',
-  message = 'Loading...',
-  className = ''
-}) => {
-  const sizeClasses = {
-    sm: 'w-4 h-4',
-    md: 'w-8 h-8',
-    lg: 'w-12 h-12'
-  };
-
+/** Route loading screen: the event mark over a thin gold line that sweeps while the page loads. */
+export function LoadingScreen({ message = 'Loading' }: { message?: string }) {
   return (
-    <div className={`flex flex-col items-center justify-center space-y-3 ${className}`}>
-      <Loader2 className={`${sizeClasses[size]} animate-spin text-blue-400`} />
-      {message && (
-        <p className="text-gray-300 text-sm font-medium">{message}</p>
-      )}
+    <div className="stage flex min-h-screen flex-col items-center justify-center gap-6" role="status" aria-live="polite">
+      <div className="flex items-center gap-3">
+        <span className="flex h-9 w-9 items-center justify-center rounded-ctl bg-gold text-2xs font-black text-ink-950">IPL</span>
+        <span className="display text-3xl text-hi">Auction 2027</span>
+      </div>
+      <div className="relative h-px w-48 overflow-hidden bg-white/10">
+        <div className="loading-sweep absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-gold to-transparent" />
+      </div>
+      <span className="sr-only">{message}</span>
     </div>
   );
-};
-
-interface SkeletonProps {
-  className?: string;
 }
-
-export const Skeleton: React.FC<SkeletonProps> = ({ className = '' }) => {
-  return (
-    <div className={`animate-pulse bg-white/10 rounded ${className}`} />
-  );
-};
-
-export const PlayerCardSkeleton: React.FC = () => {
-  return (
-    <div className="bg-white/10 backdrop-blur-lg rounded-xl border border-white/20 p-6 space-y-4">
-      <div className="flex items-center space-x-4">
-        <Skeleton className="w-20 h-20 rounded-full" />
-        <div className="space-y-2 flex-1">
-          <Skeleton className="h-6 w-3/4" />
-          <Skeleton className="h-4 w-1/2" />
-          <Skeleton className="h-4 w-1/3" />
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-16 w-full" />
-      </div>
-    </div>
-  );
-};

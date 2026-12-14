@@ -5,6 +5,7 @@ from app.api.routes import auction, teams, players
 from app.websockets.manager import manager
 from app.db.session import engine, Base, async_session_maker
 from app.models.all_models import AuctionState, Player
+from app.services.auction_service import count_remaining_players
 from sqlalchemy import select, func
 
 @asynccontextmanager
@@ -19,7 +20,7 @@ async def lifespan(app: FastAPI):
     async with async_session_maker() as session:
         async with session.begin():
             # Calculate actual unsold players
-            count = await session.scalar(select(func.count(Player.id)).where(Player.is_sold == False))
+            count = await count_remaining_players(session)
             
             # Update Auction State
             result = await session.execute(select(AuctionState).where(AuctionState.id == 1))
@@ -51,8 +52,8 @@ app = FastAPI(
 # CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # Allow all for now, restrict in prod
-    allow_credentials=True,
+    allow_origins=["*"],  # local-only app; no cookies or auth headers are used
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

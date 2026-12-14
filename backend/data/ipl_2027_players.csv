@@ -1,0 +1,168 @@
+set_number,set_code,set_name,name,nationality,role,capped,base_price_lakhs,age,points
+1,BA1,BA1 · Capped Batters,Bevon Jacobs,New Zealand,Batter,Capped,200,24,78
+1,BA1,BA1 · Capped Batters,Daryl Mitchell,New Zealand,Batter,Capped,200,35,89
+1,BA1,BA1 · Capped Batters,Jake Fraser-McGurk,Australia,Batter,Capped,200,24,89
+1,BA1,BA1 · Capped Batters,Karun Nair,India,Batter,Capped,75,35,71
+1,BA1,BA1 · Capped Batters,Pathum Nissanka,Sri Lanka,Batter,Capped,75,28,71
+1,BA1,BA1 · Capped Batters,Shimron Hetmyer,West Indies,Batter,Capped,200,30,89
+1,BA1,BA1 · Capped Batters,Sineth Jayawardena,Sri Lanka,Batter,Capped,75,22,65
+2,AL1,AL1 · Capped All-rounders,Ben Stokes,England,All-rounder,Capped,200,35,89
+2,AL1,AL1 · Capped All-rounders,Deepak Hooda,India,All-rounder,Capped,75,31,71
+2,AL1,AL1 · Capped All-rounders,Dian Forrester,South Africa,All-rounder,Capped,75,26,65
+2,AL1,AL1 · Capped All-rounders,Duan Jansen,South Africa,All-rounder,Capped,100,26,69
+2,AL1,AL1 · Capped All-rounders,Nathan Smith,New Zealand,All-rounder,Capped,100,28,69
+2,AL1,AL1 · Capped All-rounders,Rachin Ravindra,New Zealand,All-rounder,Capped,200,27,89
+2,AL1,AL1 · Capped All-rounders,Shamar Springer,West Indies,All-rounder,Capped,75,29,65
+2,AL1,AL1 · Capped All-rounders,Wanindu Hasaranga,Sri Lanka,All-rounder,Capped,200,29,89
+3,WK1,WK1 · Capped Wicketkeepers,Connor Esterhuizen,South Africa,Wicketkeeper,Capped,75,25,65
+3,WK1,WK1 · Capped Wicketkeepers,Kusal Mendis,Sri Lanka,Wicketkeeper,Capped,100,32,74
+3,WK1,WK1 · Capped Wicketkeepers,Rahul Tripathi,India,Wicketkeeper,Capped,75,36,71
+3,WK1,WK1 · Capped Wicketkeepers,Shai Hope,West Indies,Wicketkeeper,Capped,200,33,89
+4,FA1,FA1 · Capped Fast Bowlers,Akash Deep,India,Bowler,Capped,100,30,74
+4,FA1,FA1 · Capped Fast Bowlers,Anrich Nortje,South Africa,Bowler,Capped,200,33,89
+4,FA1,FA1 · Capped Fast Bowlers,Avesh Khan,India,Bowler,Capped,200,30,89
+4,FA1,FA1 · Capped Fast Bowlers,Deepak Chahar,India,Bowler,Capped,200,34,89
+4,FA1,FA1 · Capped Fast Bowlers,Jaydev Unadkat,India,Bowler,Capped,100,35,74
+4,FA1,FA1 · Capped Fast Bowlers,Matheesha Pathirana,Sri Lanka,Bowler,Capped,200,24,89
+4,FA1,FA1 · Capped Fast Bowlers,Trent Boult,New Zealand,Bowler,Capped,200,37,89
+4,FA1,FA1 · Capped Fast Bowlers,Tushar Deshpande,India,Bowler,Capped,100,31,74
+5,SP1,SP1 · Capped Spinners,Allah Mohammad Ghazanfar,Afghanistan,Bowler,Capped,150,21,79
+5,SP1,SP1 · Capped Spinners,Arab Gul,Afghanistan,Bowler,Capped,75,21,65
+5,SP1,SP1 · Capped Spinners,Maheesh Theekshana,Sri Lanka,Bowler,Capped,100,26,74
+5,SP1,SP1 · Capped Spinners,Mujeeb Ur Rahman,Afghanistan,Bowler,Capped,200,26,83
+6,UBA1,UBA1 · Uncapped Batters,Himmat Singh,India,Batter,Uncapped,30,30,54
+6,UBA1,UBA1 · Uncapped Batters,Mahipal Lomror,India,Batter,Uncapped,40,27,62
+6,UBA1,UBA1 · Uncapped Batters,Nitish Rana,India,Batter,Uncapped,50,33,63
+6,UBA1,UBA1 · Uncapped Batters,Pukhraj Mann,India,Batter,Uncapped,30,25,54
+6,UBA1,UBA1 · Uncapped Batters,Sahil Parakh,India,Batter,Uncapped,30,19,56
+6,UBA1,UBA1 · Uncapped Batters,Shahrukh Khan,India,Batter,Uncapped,30,31,60
+6,UBA1,UBA1 · Uncapped Batters,Uday Saharan,India,Batter,Uncapped,30,22,56
+6,UBA1,UBA1 · Uncapped Batters,Yash Dhull,India,Batter,Uncapped,30,24,54
+7,UAL1,UAL1 · Uncapped All-rounders,Khilan Patel,India,All-rounder,Uncapped,30,20,56
+7,UAL1,UAL1 · Uncapped All-rounders,Krish Bhagat,India,All-rounder,Uncapped,30,22,56
+7,UAL1,UAL1 · Uncapped All-rounders,M Hemanth Reddy,India,All-rounder,Uncapped,30,24,54
+7,UAL1,UAL1 · Uncapped All-rounders,Manvanth Kumar,India,All-rounder,Uncapped,30,23,56
+7,UAL1,UAL1 · Uncapped All-rounders,Nehal Wadhera,India,All-rounder,Uncapped,30,26,60
+7,UAL1,UAL1 · Uncapped All-rounders,Prashant Veer,India,All-rounder,Uncapped,30,21,56
+7,UAL1,UAL1 · Uncapped All-rounders,Sukhdeep Singh Bajwa,India,All-rounder,Uncapped,30,26,54
+7,UAL1,UAL1 · Uncapped All-rounders,Vikalp Tiwari,India,All-rounder,Uncapped,30,17,56
+8,UWK1,UWK1 · Uncapped Wicketkeepers,Abishek Porel,India,Wicketkeeper,Uncapped,40,24,62
+8,UWK1,UWK1 · Uncapped Wicketkeepers,Bipin Saurabh,India,Wicketkeeper,Uncapped,30,27,54
+8,UWK1,UWK1 · Uncapped Wicketkeepers,Mohammed Azharuddeen,India,Wicketkeeper,Uncapped,30,33,54
+8,UWK1,UWK1 · Uncapped Wicketkeepers,Ravi Singh,India,Wicketkeeper,Uncapped,30,25,54
+8,UWK1,UWK1 · Uncapped Wicketkeepers,SDNV Prasad,India,Wicketkeeper,Uncapped,30,23,56
+8,UWK1,UWK1 · Uncapped Wicketkeepers,Siddharth Joon,India,Wicketkeeper,Uncapped,30,20,56
+8,UWK1,UWK1 · Uncapped Wicketkeepers,Tejasvi Dahiya,India,Wicketkeeper,Uncapped,30,24,54
+8,UWK1,UWK1 · Uncapped Wicketkeepers,Yash Dalal,India,Wicketkeeper,Uncapped,30,21,56
+9,UFA1,UFA1 · Uncapped Fast Bowlers,Abhilash Shetty,India,Bowler,Uncapped,30,28,54
+9,UFA1,UFA1 · Uncapped Fast Bowlers,Mohammed Izhar,India,Bowler,Uncapped,30,23,56
+9,UFA1,UFA1 · Uncapped Fast Bowlers,Money Grewal,India,Bowler,Uncapped,30,26,54
+9,UFA1,UFA1 · Uncapped Fast Bowlers,Naman Tiwari,India,Bowler,Uncapped,30,21,56
+9,UFA1,UFA1 · Uncapped Fast Bowlers,Onkar Tarmale,India,Bowler,Uncapped,30,24,54
+9,UFA1,UFA1 · Uncapped Fast Bowlers,Pratyush Kumar,India,Bowler,Uncapped,30,19,56
+9,UFA1,UFA1 · Uncapped Fast Bowlers,Raj Limbani,India,Bowler,Uncapped,30,22,56
+9,UFA1,UFA1 · Uncapped Fast Bowlers,Satyanarayana Raju,India,Bowler,Uncapped,30,27,54
+10,USP1,USP1 · Uncapped Spinners,Badal Rawat,India,Bowler,Uncapped,30,18,56
+10,USP1,USP1 · Uncapped Spinners,Balipaudi Yeswanth,India,Bowler,Uncapped,30,22,56
+10,USP1,USP1 · Uncapped Spinners,Gurdeep Singh Sodhi,India,Bowler,Uncapped,30,26,54
+10,USP1,USP1 · Uncapped Spinners,Kartik Chadha,India,Bowler,Uncapped,30,23,56
+10,USP1,USP1 · Uncapped Spinners,Kumar Kartikeya,India,Bowler,Uncapped,30,29,60
+10,USP1,USP1 · Uncapped Spinners,Mayank Markande,India,Bowler,Uncapped,30,29,60
+10,USP1,USP1 · Uncapped Spinners,Satvik Deswal,India,Bowler,Uncapped,30,20,56
+10,USP1,USP1 · Uncapped Spinners,Shivam Shukla,India,Bowler,Uncapped,30,31,54
+11,AL2,AL2 · Capped All-rounders,Dan Lawrence,England,All-rounder,Capped,200,29,78
+11,AL2,AL2 · Capped All-rounders,James Coles,England,All-rounder,Capped,75,22,65
+11,AL2,AL2 · Capped All-rounders,Keemo Paul,West Indies,All-rounder,Capped,150,29,73
+11,AL2,AL2 · Capped All-rounders,Michael Bracewell,New Zealand,All-rounder,Capped,200,36,83
+11,AL2,AL2 · Capped All-rounders,Nikhil Chaudhary,Australia,All-rounder,Capped,100,30,69
+11,AL2,AL2 · Capped All-rounders,Tom Curran,England,All-rounder,Capped,200,32,83
+11,AL2,AL2 · Capped All-rounders,Wiaan Mulder,South Africa,All-rounder,Capped,200,29,83
+11,AL2,AL2 · Capped All-rounders,Will Sutherland,Australia,All-rounder,Capped,75,27,65
+12,FA2,FA2 · Capped Fast Bowlers,Kuldeep Sen,India,Bowler,Capped,75,30,65
+12,FA2,FA2 · Capped Fast Bowlers,Mahli Beardman,Australia,Bowler,Capped,200,21,83
+12,FA2,FA2 · Capped Fast Bowlers,Riley Meredith,Australia,Bowler,Capped,150,30,73
+12,FA2,FA2 · Capped Fast Bowlers,Shamar Joseph,West Indies,Bowler,Capped,75,27,71
+12,FA2,FA2 · Capped Fast Bowlers,Shivam Mavi,India,Bowler,Capped,75,28,65
+12,FA2,FA2 · Capped Fast Bowlers,Sonny Baker,England,Bowler,Capped,200,24,78
+12,FA2,FA2 · Capped Fast Bowlers,Spencer Johnson,Australia,Bowler,Capped,200,31,83
+12,FA2,FA2 · Capped Fast Bowlers,Umran Malik,India,Bowler,Capped,75,27,71
+13,UBA2,UBA2 · Uncapped Batters,Aaryavir Sehwag,India,Batter,Uncapped,30,19,54
+13,UBA2,UBA2 · Uncapped Batters,Abhinav Manohar,India,Batter,Uncapped,30,32,58
+13,UBA2,UBA2 · Uncapped Batters,Ashwin Hebbar,India,Batter,Uncapped,30,31,53
+13,UBA2,UBA2 · Uncapped Batters,Atharva Taide,India,Batter,Uncapped,30,26,58
+13,UBA2,UBA2 · Uncapped Batters,Balasubramaniam Sachin,India,Batter,Uncapped,30,23,54
+13,UBA2,UBA2 · Uncapped Batters,Kodimela Himateja,India,Batter,Uncapped,30,25,53
+13,UBA2,UBA2 · Uncapped Batters,Shikhar Mohan,India,Batter,Uncapped,30,21,54
+13,UBA2,UBA2 · Uncapped Batters,Vihaan Malhotra,India,Batter,Uncapped,30,20,54
+14,UAL2,UAL2 · Uncapped All-rounders,Emanjot Singh Chahal,India,All-rounder,Uncapped,30,22,54
+14,UAL2,UAL2 · Uncapped All-rounders,Karan Lal,India,All-rounder,Uncapped,30,26,53
+14,UAL2,UAL2 · Uncapped All-rounders,Mangesh Yadav,India,All-rounder,Uncapped,30,24,53
+14,UAL2,UAL2 · Uncapped All-rounders,Md Kounain Quraishi,India,All-rounder,Uncapped,30,24,53
+14,UAL2,UAL2 · Uncapped All-rounders,Nachiket Bhute,India,All-rounder,Uncapped,30,27,53
+14,UAL2,UAL2 · Uncapped All-rounders,Samant Jakhar,India,All-rounder,Uncapped,30,23,54
+14,UAL2,UAL2 · Uncapped All-rounders,Sanvir Singh,India,All-rounder,Uncapped,30,30,58
+14,UAL2,UAL2 · Uncapped All-rounders,Yudhvir Singh,India,All-rounder,Uncapped,30,29,58
+15,UWK2,UWK2 · Uncapped Wicketkeepers,Andries Gous,USA,Wicketkeeper,Associate,50,33,56
+15,UWK2,UWK2 · Uncapped Wicketkeepers,Aryan Juyal,India,Wicketkeeper,Uncapped,30,25,53
+15,UWK2,UWK2 · Uncapped Wicketkeepers,Harvansh Pangalia,India,Wicketkeeper,Uncapped,30,20,54
+15,UWK2,UWK2 · Uncapped Wicketkeepers,Harvik Desai,India,Wicketkeeper,Uncapped,30,27,53
+15,UWK2,UWK2 · Uncapped Wicketkeepers,Kunal Chandela,India,Wicketkeeper,Uncapped,30,32,53
+15,UWK2,UWK2 · Uncapped Wicketkeepers,Kunal Singh Rathore,India,Wicketkeeper,Uncapped,30,24,53
+15,UWK2,UWK2 · Uncapped Wicketkeepers,Robin Minz,India,Wicketkeeper,Uncapped,30,24,58
+15,UWK2,UWK2 · Uncapped Wicketkeepers,Ruchit Ahir,India,Wicketkeeper,Uncapped,30,26,53
+16,UFA2,UFA2 · Uncapped Fast Bowlers,Chetan Sakariya,India,Bowler,Uncapped,30,29,58
+16,UFA2,UFA2 · Uncapped Fast Bowlers,Harsh Raj,India,Bowler,Uncapped,30,22,54
+16,UFA2,UFA2 · Uncapped Fast Bowlers,Ishant Sharma,India,Bowler,Uncapped,50,38,62
+16,UFA2,UFA2 · Uncapped Fast Bowlers,M Nidheesh,India,Bowler,Uncapped,30,35,53
+16,UFA2,UFA2 · Uncapped Fast Bowlers,Rishabh Rajput,India,Bowler,Uncapped,30,22,54
+16,UFA2,UFA2 · Uncapped Fast Bowlers,Safvan Patel,India,Bowler,Uncapped,30,28,53
+16,UFA2,UFA2 · Uncapped Fast Bowlers,Simarjeet Singh,India,Bowler,Uncapped,30,29,58
+16,UFA2,UFA2 · Uncapped Fast Bowlers,Vivek Shelar,India,Bowler,Uncapped,30,27,53
+17,USP2,USP2 · Uncapped Spinners,Amit Kumar,India,Bowler,Uncapped,30,24,53
+17,USP2,USP2 · Uncapped Spinners,Jhathavedh Subramanyan,India,Bowler,Uncapped,30,27,53
+17,USP2,USP2 · Uncapped Spinners,Karthik B Nair,India,Bowler,Uncapped,30,30,53
+17,USP2,USP2 · Uncapped Spinners,Mohit Rathee,India,Bowler,Uncapped,30,28,53
+17,USP2,USP2 · Uncapped Spinners,Rahul Bhutra,India,Bowler,Uncapped,30,25,53
+17,USP2,USP2 · Uncapped Spinners,Rohan Bhutra,India,Bowler,Uncapped,30,25,53
+17,USP2,USP2 · Uncapped Spinners,Vignesh Puthur,India,Bowler,Uncapped,30,26,58
+17,USP2,USP2 · Uncapped Spinners,Vishal Nishad,India,Bowler,Uncapped,30,22,54
+18,AL3,AL3 · Capped All-rounders,Daniel Sams,Australia,All-rounder,Capped,150,34,73
+18,AL3,AL3 · Capped All-rounders,Matthew Forde,West Indies,All-rounder,Capped,125,24,71
+18,AL3,AL3 · Capped All-rounders,Nqobani Mokoena,South Africa,All-rounder,Capped,75,20,65
+18,AL3,AL3 · Capped All-rounders,Roston Chase,West Indies,All-rounder,Capped,75,35,65
+19,FA3,FA3 · Capped Fast Bowlers,Adam Milne,New Zealand,Bowler,Capped,200,34,83
+19,FA3,FA3 · Capped Fast Bowlers,Blessing Muzarabani,Zimbabwe,Bowler,Capped,75,30,65
+19,FA3,FA3 · Capped Fast Bowlers,Dilshan Madushanka,Sri Lanka,Bowler,Capped,75,26,65
+19,FA3,FA3 · Capped Fast Bowlers,Fazalhaq Farooqi,Afghanistan,Bowler,Capped,200,26,83
+19,FA3,FA3 · Capped Fast Bowlers,Gerald Coetzee,South Africa,Bowler,Capped,200,26,89
+19,FA3,FA3 · Capped Fast Bowlers,Ottneil Baartman,South Africa,Bowler,Capped,100,34,69
+19,FA3,FA3 · Capped Fast Bowlers,Will O'Rourke,New Zealand,Bowler,Capped,200,25,89
+20,UBA3,UBA3 · Uncapped Batters,Anmolpreet Singh,India,Batter,Uncapped,30,29,56
+20,UBA3,UBA3 · Uncapped Batters,Manan Vohra,India,Batter,Uncapped,30,33,51
+20,UBA3,UBA3 · Uncapped Batters,Paul Walter,England,Batter,Uncapped,50,32,54
+23,UFA3,UFA3 · Uncapped Fast Bowlers,Jakeem Pollard,West Indies,Bowler,Uncapped,40,19,54
+25,AL4,AL4 · Capped All-rounders,Chris Green,Australia,All-rounder,Capped,75,33,65
+25,AL4,AL4 · Capped All-rounders,Dunith Wellalage,Sri Lanka,All-rounder,Capped,100,24,74
+25,AL4,AL4 · Capped All-rounders,Eathan Bosch,South Africa,All-rounder,Capped,75,28,65
+25,AL4,AL4 · Capped All-rounders,Jason Smith,South Africa,All-rounder,Capped,75,32,65
+25,AL4,AL4 · Capped All-rounders,Zak Foulkes,New Zealand,All-rounder,Capped,100,24,69
+26,FA4,FA4 · Capped Fast Bowlers,Billy Stanlake,Australia,Bowler,Capped,125,32,71
+26,FA4,FA4 · Capped Fast Bowlers,Dushmantha Chameera,Sri Lanka,Bowler,Capped,100,35,74
+26,FA4,FA4 · Capped Fast Bowlers,Kwena Maphaka,South Africa,Bowler,Capped,75,20,71
+26,FA4,FA4 · Capped Fast Bowlers,Lizaad Williams,South Africa,Bowler,Capped,75,33,65
+26,FA4,FA4 · Capped Fast Bowlers,Matthew Fisher,New Zealand,Bowler,Capped,100,27,69
+27,UBA4,UBA4 · Uncapped Batters,Salman Nizar,India,Batter,Uncapped,30,29,51
+29,UFA4,UFA4 · Uncapped Fast Bowlers,Vidwath Kaverappa,India,Bowler,Uncapped,30,28,56
+30,FA5,FA5 · Capped Fast Bowlers,Blair Tickner,New Zealand,Bowler,Capped,100,33,69
+30,FA5,FA5 · Capped Fast Bowlers,Jayden Seales,West Indies,Bowler,Capped,150,25,79
+30,FA5,FA5 · Capped Fast Bowlers,Matthew Potts,England,Bowler,Capped,75,28,65
+30,FA5,FA5 · Capped Fast Bowlers,Reece Topley,England,Bowler,Capped,75,33,65
+32,UAL5,UAL5 · Uncapped All-rounders,Jordan Thompson,England,All-rounder,Uncapped,50,30,54
+32,UAL5,UAL5 · Uncapped All-rounders,Swapnil Singh,India,All-rounder,Uncapped,30,36,56
+33,UFA5,UFA5 · Uncapped Fast Bowlers,Divansh Rawat,India,Bowler,Uncapped,50,21,56
+33,UFA5,UFA5 · Uncapped Fast Bowlers,Lalit Yadav,India,Bowler,Uncapped,30,31,56
+35,UAL6,UAL6 · Uncapped All-rounders,Aman Khan,India,All-rounder,Uncapped,30,30,56
+35,UAL6,UAL6 · Uncapped All-rounders,Atit Sheth,India,All-rounder,Uncapped,30,31,51
+35,UAL6,UAL6 · Uncapped All-rounders,Hrithik Shokeen,India,All-rounder,Uncapped,30,26,51
+35,UAL6,UAL6 · Uncapped All-rounders,Tanush Kotian,India,All-rounder,Uncapped,30,28,56
+38,UAL8,UAL8 · Uncapped All-rounders,Harsh Tyagi,India,All-rounder,Uncapped,30,27,51

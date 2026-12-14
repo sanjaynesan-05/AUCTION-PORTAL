@@ -1,16 +1,16 @@
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { LogOut } from 'lucide-react';
 import { useRole } from '../context/RoleContext';
 import { useAuctionSync } from '../hooks/useAuctionSync';
-import { useState, useEffect } from 'react';
-import { TVBroadcastPlayer } from '../components/TVBroadcastPlayer';
-import { FloatingTeamPurse } from '../components/FloatingTeamPurse';
-import SoldUnsoldModal from '../components/SoldUnsoldModal';
-import {
-  Trophy,
-  Crown,
-  Clock
-} from 'lucide-react';
+import { teamStyle } from '../lib/teamColor';
+import { IconButton, LiveDot, Pill, TeamCrest } from '../components/ui';
+import { Stage } from '../components/broadcast/Stage';
+import { HammerMoment } from '../components/broadcast/HammerMoment';
+import { PurseRail } from '../components/broadcast/PurseRail';
 
+/** The screen the room watches (projector / TV, designed for 1920×1080). */
 export default function PresenterPanel() {
   const { logout } = useRole();
   const navigate = useNavigate();
@@ -23,124 +23,118 @@ export default function PresenterPanel() {
     currentBid,
     currentBidder,
     currentSetName,
+    lastResult,
+    clearLastResult,
+    connected,
+    mode,
   } = useAuctionSync();
 
-  const [soldConfirmation, setSoldConfirmation] = useState<any>(null);
-
+  // Live clock in the header
+  const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const checkSoldConfirmation = () => {
-      const confirmation = localStorage.getItem('soldConfirmation');
-      if (confirmation) {
-        const data = JSON.parse(confirmation);
-        setSoldConfirmation(data);
-        setTimeout(() => {
-          localStorage.removeItem('soldConfirmation');
-          setSoldConfirmation(null);
-        }, 5000);
-      }
-    };
-    window.addEventListener('storage', checkSoldConfirmation);
-    checkSoldConfirmation();
-    return () => window.removeEventListener('storage', checkSoldConfirmation);
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
   }, []);
+
+  // SOLD / UNSOLD moment: driven by the backend's WebSocket events, shown for 5 seconds
+  useEffect(() => {
+    if (!lastResult) return;
+    const timer = setTimeout(clearLastResult, 5000);
+    return () => clearTimeout(timer);
+  }, [lastResult, clearLastResult]);
+
+  const resultPlayer = lastResult ? players.find((p) => p.id === lastResult.playerId) : undefined;
+  const resultTeam = lastResult?.teamId ? teams.find((t) => t.id === lastResult.teamId) : undefined;
+  const leader = teams.find((t) => t.id === currentBidder);
+  const remaining = players.filter((p) => !p.sold && !p.retained).length;
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
-  const currentBiddingTeam = teams ? teams.find(t => t.id === currentBidder) : undefined;
-
-  if (!auctionStarted && !currentPlayer) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-[#1a0b2e] to-indigo-950 text-white flex flex-col pt-16 font-['Inter'] relative overflow-hidden">
-        <div className="fixed top-0 left-0 right-0 h-16 bg-black/40 backdrop-blur-md border-b border-white/10 flex items-center justify-between px-8 z-50">
-          <div className="flex items-center">
-            <div className="w-10 h-10 bg-gradient-to-r from-yellow-400 to-orange-500 rounded-lg flex items-center justify-center mr-3">
-              <Crown className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <h1 className="text-lg sm:text-xl font-bold text-white tracking-wide">IPL AUCTION BROADCAST</h1>
-            </div>
-          </div>
-          <div className="flex items-center space-x-6">
-            <div className="flex items-center">
-              <div className="text-right mr-3">
-                <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest">Presenter Mode</p>
-                <div className="flex items-center justify-end mt-1">
-                  <div className="w-2 h-2 bg-green-500 rounded-full shadow-[0_0_10px_rgba(34,197,94,0.5)] mr-2"></div>
-                  <p className="text-white font-bold text-sm leading-none">Live</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex-1 flex flex-col items-center justify-center relative z-10 w-full px-8">
-          <div className="text-center">
-            <Trophy className="w-32 h-32 text-indigo-400/30 mx-auto mb-8 stroke-[1]" />
-            <h1 className="text-7xl font-black mb-6 tracking-tight text-white uppercase drop-shadow-lg">Auction Room Ready</h1>
-            <p className="text-2xl text-gray-400 font-medium max-w-2xl mx-auto leading-relaxed">Awaiting the auctioneer to initiate the first player draw.</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-[#1a0b2e] to-[#0d0722] text-white pt-16 font-['Inter'] relative overflow-hidden flex flex-col">
-      <div className="fixed top-0 left-0 right-0 h-16 bg-black/40 backdrop-blur-md border-b border-white/5 flex items-center justify-between px-8 z-50">
-        <div className="flex items-center">
-          <div className="w-10 h-10 bg-gradient-to-r from-yellow-500 to-amber-600 rounded-md flex items-center justify-center mr-4 shadow-lg shadow-amber-500/20">
-            <Crown className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h1 className="text-xl font-black text-white tracking-widest uppercase">IPL MEGA AUCTION</h1>
-            <p className="text-xs text-yellow-500/80 font-bold uppercase tracking-[0.2em]">{currentSetName || 'Session 1'}</p>
-          </div>
+    <div className="stage grain flex min-h-screen flex-col overflow-hidden" style={teamStyle(leader?.primaryColor || leader?.color)}>
+      {/* Top bar: glass over the stage */}
+      <header className="glass z-30 flex h-16 shrink-0 items-center justify-between gap-6 rounded-none px-8">
+        <div className="flex items-baseline gap-5">
+          <span className="display-wide text-base text-hi">{mode === 'MEGA' ? 'IPL Mega Auction' : 'IPL 2027 Auction'}</span>
+          {currentSetName && <span className="eyebrow hidden text-mid md:inline">{currentSetName}</span>}
         </div>
-        <div className="flex items-center space-x-6">
-          <div className="flex items-center bg-white/5 border border-white/10 px-4 py-1.5 rounded-full">
-            <Clock className="w-4 h-4 text-cyan-400 mr-2" />
-            <span className="font-mono text-sm font-bold tracking-widest text-white/90">{new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
-          </div>
-          <div className="w-px h-8 bg-white/10"></div>
-          <div className="flex items-center cursor-pointer hover:opacity-80 transition-opacity" onClick={handleLogout}>
-            <div className="text-right mr-3">
-              <p className="text-gray-400 text-[10px] font-bold uppercase tracking-widest leading-none">System</p>
-              <p className="text-white font-bold text-sm leading-tight mt-1 uppercase tracking-wider">Presenter</p>
-            </div>
-            <div className="w-2.5 h-2.5 bg-green-500 rounded-full shadow-[0_0_10px_rgba(34,197,94,0.5)]"></div>
-          </div>
+        <div className="flex items-center gap-6">
+          {auctionPaused && <Pill tone="live">Paused</Pill>}
+          {connected ? <LiveDot /> : <LiveDot label="Reconnecting" className="text-unsold" />}
+          <span className="num text-sm font-semibold tracking-[0.12em] text-mid">
+            {now.toLocaleTimeString('en-GB', { hour12: false })}
+          </span>
+          <IconButton label="Sign out" onClick={handleLogout}>
+            <LogOut className="h-4 w-4" />
+          </IconButton>
         </div>
-      </div>
+      </header>
 
-      <div className="flex-1 w-full flex items-center justify-center p-8 lg:p-12">
-        {currentPlayer ? (
-          <TVBroadcastPlayer
-            currentPlayer={currentPlayer}
-            currentBid={currentBid}
-            currentBiddingTeam={currentBiddingTeam}
-            auctionPaused={auctionPaused}
+      <main className="relative flex flex-1 items-center px-8 py-10 lg:px-14">
+        <AnimatePresence mode="wait">
+          {currentPlayer ? (
+            <Stage key={currentPlayer.id} player={currentPlayer} bid={currentBid} leader={leader} paused={auctionPaused} />
+          ) : (
+            <motion.div
+              key={auctionStarted ? 'between' : 'idle'}
+              className="mx-auto flex max-w-5xl flex-col items-center text-center"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <div className="mb-8 h-px w-24 bg-gradient-to-r from-transparent via-gold to-transparent" />
+              <h1 className="display text-[clamp(4rem,9vw,9.5rem)] text-hi">
+                {auctionStarted ? 'Next player' : 'Auction room ready'}
+              </h1>
+              <p className="display-wide mt-6 text-base text-mid">
+                {auctionStarted
+                  ? 'Coming up shortly'
+                  : teams.length
+                    ? `${remaining} players · ${teams.length} franchises`
+                    : 'Connecting to the auction'}
+              </p>
+              <div className="mt-14 flex flex-wrap justify-center gap-6 opacity-80">
+                {teams.map((t) => (
+                  <TeamCrest key={t.id} logo={t.logo} shortName={t.shortName} color={t.primaryColor || t.color} className="h-14 w-14 text-sm" />
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Paused: a calm bar across the stage rather than a blinking pill */}
+        <AnimatePresence>
+          {auctionPaused && currentPlayer && (
+            <motion.div
+              className="pointer-events-none absolute inset-x-0 top-1/2 z-20 -translate-y-1/2"
+              initial={{ opacity: 0, scaleX: 0.6 }}
+              animate={{ opacity: 1, scaleX: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <div className="glass mx-auto w-fit rounded-ctl px-14 py-5">
+                <p className="display text-6xl tracking-wide text-hi">Auction paused</p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </main>
+
+      <PurseRail teams={teams} players={players} leaderId={currentBidder} />
+
+      <AnimatePresence>
+        {lastResult && resultPlayer && (
+          <HammerMoment
+            key={lastResult.at}
+            player={resultPlayer}
+            team={resultTeam}
+            price={lastResult.price}
+            unsold={lastResult.type === 'UNSOLD'}
           />
-        ) : (
-          <div className="flex flex-col items-center justify-center h-[60vh]">
-            <Trophy className="w-24 h-24 text-white/10 mb-6" />
-            <p className="text-gray-500 font-bold tracking-[0.3em] uppercase text-2xl">Waiting for Player...</p>
-          </div>
         )}
-      </div>
-
-      {soldConfirmation && (
-        <SoldUnsoldModal
-          playerName={soldConfirmation.playerName}
-          playerImage={soldConfirmation.playerImage}
-          teamName={soldConfirmation.teamName}
-          teamLogo={soldConfirmation.teamLogo}
-          price={soldConfirmation.price}
-          unsold={soldConfirmation.unsold}
-        />
-      )}
+      </AnimatePresence>
     </div>
   );
 }

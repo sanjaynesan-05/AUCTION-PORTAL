@@ -1,24 +1,36 @@
 import { createContext, useContext, useState, ReactNode } from 'react';
-import { User } from '../data/mockUsers';
+import { User, UserRole } from '../data/mockUsers';
 
 interface RoleContextType {
   user: User | null;
   login: (user: User) => void;
   logout: () => void;
   username: string;
-  role: 'admin' | 'presenter' | null;
+  role: UserRole | null;
 }
+
+const STORAGE_KEY = 'auction_user';
 
 const RoleContext = createContext<RoleContextType | undefined>(undefined);
 
 export const RoleProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null);
+  // Kept in sessionStorage so a page refresh doesn't log you out (cleared when the tab closes)
+  const [user, setUser] = useState<User | null>(() => {
+    try {
+      const saved = sessionStorage.getItem(STORAGE_KEY);
+      return saved ? (JSON.parse(saved) as User) : null;
+    } catch {
+      return null;
+    }
+  });
 
   const login = (user: User) => {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(user));
     setUser(user);
   };
 
   const logout = () => {
+    sessionStorage.removeItem(STORAGE_KEY);
     setUser(null);
   };
 

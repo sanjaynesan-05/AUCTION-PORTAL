@@ -2,251 +2,146 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Stamp Animation Styles */
-.stamp-animation {
-  animation: stampBounce 2s ease-in-out;
-}
+/* ------------------------------------------------------------------ Floodlit base
+   Night stadium: near-black ink, light from above, the bidding team's colour
+   washing the bottom of the stage. See implementation_plans/ui_redesign_plan.md */
 
-.stamp-sold {
-  color: #10b981; /* green-500 */
-}
+@layer base {
+  :root {
+    color-scheme: dark;
+    /* Current bidder colour as "r g b"; components set it per element. Gold by default. */
+    --team: 232 179 65;
+    --ease-snap: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
 
-.stamp-unsold {
-  color: #ef4444; /* red-500 */
-}
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
 
-.stamp-text {
-  font-size: 4rem;
-  font-weight: 900;
-  text-shadow: 
-    2px 2px 0px rgba(0, 0, 0, 0.8),
-    -2px -2px 0px rgba(0, 0, 0, 0.8),
-    2px -2px 0px rgba(0, 0, 0, 0.8),
-    -2px 2px 0px rgba(0, 0, 0, 0.8);
-  transform: rotate(-12deg);
-  animation: stampRotate 2s ease-in-out;
-}
+  body {
+    @apply bg-ink-950 text-hi font-sans antialiased;
+    font-feature-settings: 'tnum' 0;
+  }
 
-@keyframes stampBounce {
-  0% {
-    transform: scale(0) rotate(-180deg);
-    opacity: 0;
+  ::selection {
+    background: rgb(232 179 65 / 0.35);
   }
-  20% {
-    transform: scale(1.2) rotate(-15deg);
-    opacity: 1;
-  }
-  40% {
-    transform: scale(0.9) rotate(-10deg);
-  }
-  60% {
-    transform: scale(1.1) rotate(-12deg);
-  }
-  80% {
-    transform: scale(0.95) rotate(-11deg);
-  }
-  100% {
-    transform: scale(1) rotate(-12deg);
-    opacity: 1;
+
+  :focus-visible {
+    outline: 2px solid #e8b341;
+    outline-offset: 2px;
   }
 }
 
-@keyframes stampRotate {
-  0% {
-    transform: rotate(-180deg) scale(0);
+@layer components {
+  /* Condensed display type: names, the bid, section titles */
+  .display {
+    font-family: 'Archivo Variable', system-ui, sans-serif;
+    font-stretch: 62%;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: -0.01em;
+    line-height: 0.9;
   }
-  50% {
-    transform: rotate(-15deg) scale(1.2);
+  .display-wide {
+    font-stretch: 112%;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
   }
-  100% {
-    transform: rotate(-12deg) scale(1);
+  /* Small uppercase labels above values */
+  .eyebrow {
+    @apply text-2xs font-semibold uppercase text-lo;
+    letter-spacing: 0.16em;
   }
-}
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
 
-/* Confetti Animation for SOLD */
-.confetti-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: hidden;
-}
+  /* Solid surface: the default for cards */
+  .surface {
+    @apply bg-ink-900 border border-line rounded-card;
+  }
 
-.confetti-piece {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  animation: confettiFall 3s linear forwards;
-}
+  /* Glass: only for layers that sit ON the stage (top bar, bid panel, overlays).
+     Light comes from above, so the top edge is brighter than the bottom. */
+  .glass {
+    position: relative;
+    background: rgba(16, 18, 24, 0.55);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
+    @apply shadow-glass rounded-card;
+  }
+  .glass::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03) 60%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass {
+      background: #0d0f14;
+    }
+  }
 
-.confetti-piece:nth-child(1) { background-color: #ff6b6b; left: 10%; animation-delay: 0s; }
-.confetti-piece:nth-child(2) { background-color: #4ecdc4; left: 20%; animation-delay: 0.1s; }
-.confetti-piece:nth-child(3) { background-color: #45b7d1; left: 30%; animation-delay: 0.2s; }
-.confetti-piece:nth-child(4) { background-color: #f9ca24; left: 40%; animation-delay: 0.3s; }
-.confetti-piece:nth-child(5) { background-color: #f0932b; left: 50%; animation-delay: 0.4s; }
-.confetti-piece:nth-child(6) { background-color: #eb4d4b; left: 60%; animation-delay: 0.5s; }
-.confetti-piece:nth-child(7) { background-color: #6c5ce7; left: 70%; animation-delay: 0.6s; }
-.confetti-piece:nth-child(8) { background-color: #a29bfe; left: 80%; animation-delay: 0.7s; }
-.confetti-piece:nth-child(9) { background-color: #fd79a8; left: 90%; animation-delay: 0.8s; }
-.confetti-piece:nth-child(10) { background-color: #00b894; left: 15%; animation-delay: 0.9s; }
-.confetti-piece:nth-child(11) { background-color: #e17055; left: 25%; animation-delay: 1.0s; }
-.confetti-piece:nth-child(12) { background-color: #81ecec; left: 35%; animation-delay: 1.1s; }
-.confetti-piece:nth-child(13) { background-color: #ffeaa7; left: 45%; animation-delay: 1.2s; }
-.confetti-piece:nth-child(14) { background-color: #fab1a0; left: 55%; animation-delay: 1.3s; }
-.confetti-piece:nth-child(15) { background-color: #fdcb6e; left: 65%; animation-delay: 1.4s; }
-.confetti-piece:nth-child(16) { background-color: #e84393; left: 75%; animation-delay: 1.5s; }
-.confetti-piece:nth-child(17) { background-color: #00cec9; left: 85%; animation-delay: 1.6s; }
-.confetti-piece:nth-child(18) { background-color: #d63031; left: 5%; animation-delay: 1.7s; }
-.confetti-piece:nth-child(19) { background-color: #0984e3; left: 95%; animation-delay: 1.8s; }
-.confetti-piece:nth-child(20) { background-color: #e84393; left: 50%; animation-delay: 1.9s; }
+  /* The stage: floodlights from the top corners, faint mowed-pitch stripes,
+     and a bloom of the bidding team's colour from below. */
+  .stage {
+    position: relative;
+    isolation: isolate;
+    background-color: #07080b;
+    background-image:
+      radial-gradient(60% 50% at 12% -8%, rgba(255, 246, 225, 0.10), transparent 70%),
+      radial-gradient(60% 50% at 88% -8%, rgba(255, 246, 225, 0.08), transparent 70%),
+      radial-gradient(80% 60% at 50% 115%, rgb(var(--team) / 0.22), transparent 70%),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0 80px, transparent 80px 160px);
+    transition: background-color 600ms var(--ease-snap);
+  }
+  /* Film grain so the large gradients don't band */
+  .grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
 
-@keyframes confettiFall {
-  0% {
-    transform: translateY(-10px) rotate(0deg);
-    opacity: 1;
+  /* Broadcast lower-third: a skewed band, content kept upright */
+  .band {
+    transform: skewX(-12deg);
   }
-  100% {
-    transform: translateY(100vh) rotate(720deg);
-    opacity: 0;
+  .band > * {
+    transform: skewX(12deg);
   }
-}
 
-/* Professional Sold Modal Animations */
-@keyframes modalSlideIn {
-  from {
-    transform: scale(0.95) translateY(20px);
-    opacity: 0;
-  }
-  to {
-    transform: scale(1) translateY(0);
-    opacity: 1;
-  }
-}
-
-@keyframes glowPulse {
-  0%, 100% {
-    opacity: 0.7;
-    filter: blur(20px);
-  }
-  50% {
-    opacity: 1;
-    filter: blur(30px);
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -1000px 0;
-  }
-  100% {
-    background-position: 1000px 0;
-  }
-}
-
-@keyframes soldBounce {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
+  /* Thin scrollbars on dark surfaces */
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
   }
 }
 
-.modal-sold-container {
-  animation: modalSlideIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+/* Loading screen sweep */
+@keyframes loading-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
 }
+.loading-sweep { animation: loading-sweep 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
 
-.sold-text-animated {
-  animation: soldBounce 1.2s ease-in-out infinite;
-}
-
-@keyframes stamp {
-  0% {
-    transform: rotate(-25deg) scale(0.8);
-    opacity: 0;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    transform: rotate(-12deg) scale(1);
-    opacity: 0.9;
-  }
-}
-
-.stamp-animation {
-  animation: stamp 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-}
-
-/* Professional Broadcast Theme */
-.broadcast-name-box {
-  background: #a3e635; /* lime-400 */
-  color: #1a1a1a;
-  padding: 0.5rem 2rem;
-  transform: skew(-10deg);
-  display: inline-flex;
-  align-items: center;
-  box-shadow: 4px 4px 0px rgba(0, 0, 0, 0.3);
-}
-
-.broadcast-name-box > * {
-  transform: skew(10deg);
-}
-
-.broadcast-stat-row {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 0.75rem 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.broadcast-stat-label {
-  color: #e5e7eb; /* Gray-200 */
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-size: 1.125rem;
-}
-
-.broadcast-stat-value {
-  color: #ffffff;
-  font-weight: 900;
-  font-size: 1.25rem;
-}
-
-.broadcast-bg-pattern {
-  background-image: 
-    linear-gradient(135deg, rgba(34, 197, 94, 0.1) 25%, transparent 25%),
-    linear-gradient(225deg, rgba(34, 197, 94, 0.1) 25%, transparent 25%),
-    linear-gradient(45deg, rgba(34, 197, 94, 0.1) 25%, transparent 25%),
-    linear-gradient(315deg, rgba(34, 197, 94, 0.1) 25%, transparent 25%);
-  background-position: 40px 0, 40px 0, 0 0, 0 0;
-  background-size: 80px 80px;
-  background-repeat: repeat;
-}
-
-.neon-border {
-  box-shadow: 0 0 15px rgba(34, 211, 238, 0.4), inset 0 0 5px rgba(34, 211, 238, 0.2);
-}
-
-.diagonal-accents {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.diagonal-line {
-  position: absolute;
-  background: linear-gradient(90deg, transparent, rgba(34, 211, 238, 0.3), transparent);
-  height: 200%;
-  width: 2px;
-  transform: rotate(45deg);
 }
