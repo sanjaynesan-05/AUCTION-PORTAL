@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Bot, Lock, User as UserIcon, Users } from 'lucide-react';
-import { useRole } from '../context/RoleContext';
+import { useRole } from '../context/useRole';
 import { mockUsers, homeRoute, TEAM_CODES } from '../data/mockUsers';
 import { fetchFromBackend } from '../utils/api';
 import { mapTeam, type Team } from '../store/useAuctionStore';

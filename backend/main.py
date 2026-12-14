@@ -7,6 +7,9 @@ from app.db.session import engine, Base, async_session_maker
 from app.models.all_models import AuctionState, Player
 from app.services.auction_service import count_remaining_players
 from sqlalchemy import select, func
+from app.core.console import utf8_output
+
+utf8_output()  # startup messages use emoji
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

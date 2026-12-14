@@ -173,4 +173,7 @@ async def seed_players():
 
 
 if __name__ == "__main__":
+    from app.core.console import utf8_output
+
+    utf8_output()
     asyncio.run(seed_players())

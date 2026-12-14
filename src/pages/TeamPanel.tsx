@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, Gavel, LogOut } from 'lucide-react';
-import { useRole } from '../context/RoleContext';
+import { useRole } from '../context/useRole';
 import { useAuctionSync } from '../hooks/useAuctionSync';
 import { MAX_SQUAD_SIZE, MAX_OVERSEAS, isOverseas } from '../store/useAuctionStore';
 import { BidTicker, Button, EmptyState, IconButton, LiveDot, Meter, Money, Pill, PlayerPortrait, RolePill, Segmented, TeamCrest } from '../components/ui';

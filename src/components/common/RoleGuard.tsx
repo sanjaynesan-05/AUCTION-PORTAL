@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import { useRole } from '../../context/RoleContext';
+import { useRole } from '../../context/useRole';
 import { ReactNode } from 'react';
 
 interface RoleGuardProps {

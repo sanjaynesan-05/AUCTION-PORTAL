@@ -1,17 +1,8 @@
-import { createContext, useContext, useState, ReactNode } from 'react';
-import { User, UserRole } from '../data/mockUsers';
-
-interface RoleContextType {
-  user: User | null;
-  login: (user: User) => void;
-  logout: () => void;
-  username: string;
-  role: UserRole | null;
-}
+import { useState, type ReactNode } from 'react';
+import type { User } from '../data/mockUsers';
+import { RoleContext } from './useRole';
 
 const STORAGE_KEY = 'auction_user';
-
-const RoleContext = createContext<RoleContextType | undefined>(undefined);
 
 export const RoleProvider = ({ children }: { children: ReactNode }) => {
   // Kept in sessionStorage so a page refresh doesn't log you out (cleared when the tab closes)
@@ -45,12 +36,4 @@ export const RoleProvider = ({ children }: { children: ReactNode }) => {
       {children}
     </RoleContext.Provider>
   );
-};
-
-export const useRole = () => {
-  const context = useContext(RoleContext);
-  if (context === undefined) {
-    throw new Error('useRole must be used within a RoleProvider');
-  }
-  return context;
 };

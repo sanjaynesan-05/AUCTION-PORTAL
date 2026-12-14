@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LogOut } from 'lucide-react';
-import { useRole } from '../context/RoleContext';
+import { useRole } from '../context/useRole';
 import { useAuctionSync } from '../hooks/useAuctionSync';
 import { teamStyle } from '../lib/teamColor';
 import { IconButton, LiveDot, Pill, TeamCrest } from '../components/ui';

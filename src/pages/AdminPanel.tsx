@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { BarChart3, Gavel, LayoutDashboard, LogOut, Settings, Shield, Users, X } from 'lucide-react';
-import { useRole } from '../context/RoleContext';
+import { useRole } from '../context/useRole';
 import { useAuctionSync } from '../hooks/useAuctionSync';
 import { teamStyle } from '../lib/teamColor';
 import { BidTicker, IconButton, LiveDot, Pill, PlayerPortrait } from '../components/ui';
