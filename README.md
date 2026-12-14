@@ -11,13 +11,13 @@ Both offer two auctions:
 
 The network game runs on one PC, and every device on the same Wi-Fi joins through a browser:
 
-- **Admin (1):** the auctioneer. Puts players up, then sells them or marks them unsold.
-- **Presenter (1):** the TV or projector screen. Shows the player, the live bid and the SOLD/UNSOLD banners.
-- **Teams (10):** one device per franchise (CSK, MI, RCB, KKR, SRH, DC, PBKS, RR, GT, LSG). A team sees the player under the hammer, its own purse and squad, and one big **BID** button.
+- **Admin (1):** the auctioneer's desk. Puts players up, runs the price, then sells them or marks them unsold. Built for a laptop and keyboard.
+- **Presenter (1):** the TV or projector screen, styled like a sports broadcast: the player's photo and name band, the live bid rolling up, the leading team's colours, a purse rail for all ten teams and a full-screen SOLD/UNSOLD moment.
+- **Teams (10):** one phone per franchise (CSK, MI, RCB, KKR, SRH, DC, PBKS, RR, GT, LSG). A team sees the player under the hammer, its own purse and squad, and one big **BID** button. The phone buzzes when the team is outbid.
 
 The stack:
 - **Backend:** FastAPI, async SQLAlchemy and Alembic on Postgres (Neon works), in `backend/`.
-- **Frontend:** React 18, Vite, TypeScript, Zustand and Tailwind, in `src/`.
+- **Frontend:** React 18, Vite, TypeScript, Zustand, Tailwind and Framer Motion, in `src/`. See [The look](#the-look) for the design system.
 - **Data:** the IPL 2027 auction.
   - The 184 players the franchises retained are already in their squads (`backend/data/ipl_2027_retained.csv`).
   - Each team starts with its real remaining purse (`backend/data/ipl_2027_team_purses.csv`).
@@ -37,7 +37,7 @@ This starts the backend and frontend in two windows. It prints the address the o
 | Presenter | `presenter` / `presenter123`           | `/presenter` |
 | Team      | team code in lower case + `2027`, e.g. `csk` / `csk2027`, `mi` / `mi2027`, `rcb` / `rcb2027` | `/team` |
 
-The **Quick Access** tab on the login page lets a team tap its name instead of typing the username, but it still needs the password. To change any password, edit `src/data/mockUsers.ts`.
+On the login page a team can tap its crest instead of typing the username, but it still needs the password. To change any password, edit `src/data/mockUsers.ts`.
 
 **Other devices can't connect?** Windows Firewall is blocking port 5173. Allow it once from an **Administrator** PowerShell:
 
@@ -64,24 +64,37 @@ Options:
    ```
 3. Copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL`. A Neon URL with `?sslmode=require` works as is.
 4. Run `.\start-local.ps1 -Seed` once to create the tables, the 10 teams and the players.
+5. Optional: download the player photos (see [Player photos](#player-photos)). Without them, players show their initials.
 
 ## How the auction works
 
-1. **Admin → Bidding tab:** click a player to put them up. Every screen switches to that player.
+The admin panel has six tabs in its left sidebar: **Overview**, **Auction Desk**, **Players**, **Teams**, **Analytics** and **Settings**. The tab is kept in the address (`/admin?tab=desk`), so a refresh keeps your place. The bar at the top always shows who is on stage, the live bid and the connection status.
+
+1. **Auction Desk:** pick a player from the queue on the left (search it, or switch to **Unsold** to bring someone back). Every screen switches to that player.
 2. **Teams bid from their own devices.** The BID button always offers the next valid amount: the base price to open, then IPL increments (+5L up to ₹1 Cr, +10L up to ₹2 Cr, +20L up to ₹5 Cr, then +25L).
    - The backend locks the auction while it takes a bid, so if two teams tap the same amount together, only the first counts. The other team sees the new price.
    - A team can't outbid itself, overspend its purse, go past 25 players or sign more than 8 overseas players.
-   - The admin can also set the price by hand (quick bids or + / −), for example to call an opening price.
-3. **Mark as SOLD:** the dialog preselects the team holding the highest bid, at the live price. Confirm, and the purse and squad update on every screen, along with a SOLD banner.
-4. **Mark as Unsold:** the player is set aside. Unsold players stay at the bottom of the admin's list and can be brought back.
-5. **Settings tab → New auction** starts again, in the mode you pick. Sales and bids are cleared either way.
-   - **New 2027 Mini Auction:** teams get their retained squads and post-retention purses back, and the 167 shortlisted players go under the hammer.
-   - **New Mega Auction:** all 351 players go into the pool, and every team gets ₹130 Cr and an empty squad.
+   - The admin can also set the price by hand (the **Raise to** button, quick prices, − or a typed amount), for example to call an opening price.
+3. **Sold:** the dialog preselects the team holding the highest bid, at the live price. Confirm, and the purse and squad update on every screen while the presenter plays the SOLD moment. You can also click a team in the desk's team list to sell to it; teams that can't afford the price are greyed out.
+4. **Unsold:** after a confirmation the player is set aside. Unsold players wait in the queue's **Unsold** list and can be brought back.
+5. **Settings → Auction mode** starts again in the mode you pick; **Restart auction** in the danger zone keeps the current mode. You type `RESET` to confirm, because sales and bids are cleared either way.
+   - **2027 Mini Auction:** teams get their retained squads and post-retention purses back, and the 167 shortlisted players go under the hammer.
+   - **Mega Auction:** all 351 players go into the pool, and every team gets ₹130 Cr and an empty squad.
      - It opens with two marquee sets (the 20 highest-rated players), then rounds of batters, all-rounders, keepers and bowlers, best first.
      - Retained players have no official base price, so in Mega mode they get one from their rating (₹30L to ₹2 Cr).
-   - **Restart current auction** keeps the mode you're in.
 
-Players can be added, edited or deleted in the **Players** tab. Sold and retained players can't be deleted.
+Keyboard shortcuts on the Auction Desk (ignored while you type in a field):
+
+| Key | Does |
+|---|---|
+| `+` / `-` | raise / lower the price by one IPL step |
+| `S` | open the sale dialog |
+| `U` | mark unsold (asks first) |
+| `1`–`0`, then `Enter` | in the sale dialog: pick a team, confirm |
+
+Players can be added, edited or deleted in the **Players** tab. Sold and retained players can't be deleted. **Teams** shows every squad by role, and **Analytics** shows spend, top buys and the bid timeline.
+
+The public **player roster** at `/players` (linked from the login page, no login) shows every player as a card, grouped by set, with a **Retained** view by team.
 
 ## Solo simulator
 
@@ -96,7 +109,8 @@ Open **Play solo vs computer** on the login page (or go to `/simulator`). No log
    - **Full:** every player.
 3. The auctioneer runs the clock. Each bid restarts it.
    - Bid with the **BID** button or Space. **Pass** (P) skips a player you don't want.
-   - **1x/3x** speeds the clock up; Esc pauses.
+   - **1x/3x** speeds the clock up; Esc pauses. **Quit** asks first and pauses while it asks.
+   - The stage and the SOLD/UNSOLD moment are the same ones the presenter screen uses, so a solo game is also a rehearsal of the real show.
    - Unsold players come back once at the end.
 4. The same rules apply as in the network game: 18–25 players and at most 8 overseas. You can't spend the money you need to fill your minimum squad.
 5. **Results:** every squad is scored and ranked.
@@ -104,6 +118,44 @@ Open **Play solo vs computer** on the login page (or go to `/simulator`). No log
    - Your best score for each mode, length, team and difficulty is kept in the browser.
 
 The simulator code is in `src/sim/`; the screens are in `src/components/sim/`. Its player list, `src/sim/players2027.json`, is generated from the same CSVs: run `python export_sim_data.py` in `backend/` after changing them. The difficulty levels were tuned with automatic test games.
+
+## Player photos
+
+Photos come from Wikipedia/Wikimedia Commons, which allows reuse with credit. The IPL, ESPNcricinfo and Cricbuzz photos are copyrighted and their sites don't allow automatic downloading, so they are not used. About a third of the players have a free photo (112 of 351); everyone else shows their initials on a styled card.
+
+```powershell
+cd backend
+.\.venv\Scripts\python fetch_player_images.py            # download photos to public/players/
+.\.venv\Scripts\python fetch_player_images.py --apply    # ...and write the photo paths into the database
+.\.venv\Scripts\python fetch_player_images.py --apply-only   # only update the database from the manifest
+.\.venv\Scripts\python fetch_player_images.py --refresh  # look everyone up again
+```
+
+- A photo is only accepted when the Wikipedia article is about a cricketer with the same name, nationality and age, so nobody shows another person's face.
+- **Your own photos win:** save them in `public/players/manual/`, named exactly after the player (`Badal Rawat.jpg`, `.png` or `.webp`), then run with `--apply`.
+- **A wrong match?** In `backend/data/player_images.json`, set that player's entry to `"file": null, "locked": true`.
+- The manifest records each photo's author and licence (CC BY-SA, CC BY, public domain, GODL-India). Credit them if you publish the photos.
+- `public/players/` is git-ignored (about 22 MB). After a fresh clone, run the script again.
+- `seed_players.py` and `export_sim_data.py` read the manifest, so reseeding and the simulator keep the photos.
+
+## The look
+
+The design is called "Floodlit": a dark broadcast stage with one gold accent. The full plan is in `implementation_plans/ui_redesign_plan.md`.
+
+- **Colour:** near-black "ink" backgrounds, gold `#E8B341` for prices and main actions, red only for LIVE, grey for unsold. The leading or selected team's colour tints the screen through one CSS variable, `--team`; dark team colours are lightened so they stay readable.
+- **Type:** Archivo (variable width), condensed and uppercase for names and prices; tabular figures, so prices never jitter.
+- **Glass** only on layers that float over the stage (headers, the bid panel, dialogs), never more than three at a time.
+- **Motion:** the bid rolls up digit by digit, and the SOLD band slams across the screen. All of it respects the system's reduced-motion setting.
+
+Where things are:
+
+| Folder | Contains |
+|---|---|
+| `src/components/ui/` | the shared kit: buttons, panels, pills, money, the rolling bid ticker, team crests, player portraits, fields, dialogs |
+| `src/components/broadcast/` | the presenter's stage, purse rail and SOLD/UNSOLD moment (also used by the simulator) |
+| `src/pages/admin/` | one file per admin tab |
+| `src/lib/` | money formatting and team-colour helpers |
+| `tailwind.config.js`, `src/index.css` | colours, fonts, `.display`, `.glass`, `.stage` and the other base classes |
 
 ## Money and data notes
 
@@ -123,6 +175,7 @@ npm run build                                       # production build
 cd backend; .\.venv\Scripts\python -m alembic upgrade head   # migrations only
 cd backend; .\.venv\Scripts\python seed_players.py           # reload players (wipes auction)
 cd backend; .\.venv\Scripts\python export_sim_data.py         # rebuild the simulator's player list
+cd backend; .\.venv\Scripts\python fetch_player_images.py --apply   # download player photos and save them to the database
 ```
 
 The backend tests in `backend/tests` **delete all data** in the database they run against. They are skipped unless `ALLOW_DESTRUCTIVE_DB_TESTS=1` is set; point `DATABASE_URL` at a throwaway database first.
