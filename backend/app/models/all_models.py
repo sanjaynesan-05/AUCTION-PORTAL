@@ -79,6 +79,8 @@ class Player(Base):
     mega_set_number = Column(Integer, nullable=True)
     mega_set_name = Column(String, nullable=True)
     mega_base_price = Column(Numeric(12, 2), nullable=True)
+    # Random draw that orders players inside a set; reshuffled whenever an auction starts
+    lot_order = Column(Integer, nullable=True)
     
     # Relations (Safe Delete)
     team_id = Column(UUID(as_uuid=True), ForeignKey("teams.id", ondelete="SET NULL"), nullable=True)

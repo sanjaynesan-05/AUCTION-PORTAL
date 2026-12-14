@@ -21,7 +21,9 @@ backend/data/ipl_2027_team_purses.csv.
 
 Both auction modes are stored on every player (see app/services/layouts.py):
 MINI is the real 2027 layout above; MEGA puts all players, retained ones
-included, into one fresh auction. The database starts in MINI mode; the admin
+included, into one fresh auction laid out like an IPL mega auction (marquee
+sets, then capped and uncapped role sets). The retained CSV says who is capped
+and, for bowlers, pace or spin. The database starts in MINI mode; the admin
 switches with Settings -> New auction.
 
 What it does (one transaction):
@@ -37,6 +39,7 @@ import asyncio
 import csv
 import json
 import os
+import random
 import sys
 from collections import Counter
 
@@ -45,7 +48,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sqlalchemy import delete, select, update
 
 from app.core.constants import DEFAULT_PURSE, LAKH, MODE_MINI
-from app.services.layouts import mega_layout
+from app.services.layouts import bowling_style, mega_layout
 from app.db.session import async_session_maker
 from app.models.all_models import AuctionState, Bid, Player, Team
 
@@ -82,6 +85,8 @@ def load_players():
                 "set_number": int(row["set_number"]),
                 "set_name": row["set_name"].strip(),
                 "base_price": int(row["base_price_lakhs"]) * LAKH,
+                "capped": row["capped"].strip(),
+                "bowling": bowling_style(row),
             }
         )
     return players
@@ -134,6 +139,8 @@ async def seed_players():
                     "set_name": f"Retained · {row['team_code']}",
                     "base_price": 0,
                     "is_retained": True,
+                    "capped": row["capped"].strip(),
+                    "bowling": row["bowling"].strip(),
                     "team": teams[row["team_code"]],
                 })
             mega_layout(everyone)
@@ -143,12 +150,15 @@ async def seed_players():
             points = Counter()
             for p in everyone:
                 team = p.pop("team")
+                p.pop("capped")
+                p.pop("bowling")
                 fields = dict(
                     p,
                     image=images.get(p["name"]),
                     mini_set_number=p["set_number"],
                     mini_set_name=p["set_name"],
                     mini_base_price=p["base_price"],
+                    lot_order=random.randrange(1_000_000),  # random draw within each set
                 )
                 if team is not None:
                     fields.update(is_sold=True, team_id=team.id, original_team_id=team.id, sold_price=None)

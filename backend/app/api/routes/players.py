@@ -10,6 +10,7 @@ from app.core.constants import DEFAULT_BASE_PRICE
 from app.websockets.manager import manager
 from io import StringIO
 import csv
+import random
 
 router = APIRouter()
 
@@ -21,7 +22,7 @@ async def _locked_state(db: AsyncSession) -> Optional[AuctionState]:
 
 @router.get("/", response_model=List[PlayerResponse])
 async def get_players(db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Player).order_by(Player.set_number, Player.name))
+    result = await db.execute(select(Player).order_by(Player.set_number, Player.lot_order.asc().nulls_last(), Player.name))
     return result.scalars().all()
 
 
@@ -34,6 +35,7 @@ async def create_player(player: PlayerCreate, db: AsyncSession = Depends(get_db)
             data[f"{layout}_set_number"] = data["set_number"]
             data[f"{layout}_set_name"] = data["set_name"]
             data[f"{layout}_base_price"] = data["base_price"]
+        data["lot_order"] = random.randrange(1_000_000)
         new_player = Player(**data)
         db.add(new_player)
         state = await _locked_state(db)
@@ -107,6 +109,7 @@ async def bulk_upload_players(file: UploadFile = File(...), db: AsyncSession = D
                 set_number=int(opt(row, 'set_number')) if opt(row, 'set_number') else 1,
                 set_name=opt(row, 'set_name') or "Marquee Players",
                 points=int(opt(row, 'points')) if opt(row, 'points') else 0,
+                lot_order=random.randrange(1_000_000),
             ))
     except (ValueError, UnicodeDecodeError) as e:
         raise HTTPException(status_code=400, detail=f"Invalid CSV: {e}")

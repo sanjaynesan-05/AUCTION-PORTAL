@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, func, desc, true
+from sqlalchemy import select, update, delete, func, desc, true, cast, Integer
 from app.models.all_models import Team, Player, Bid, AuctionState
 from app.websockets.manager import manager
 from app.core.constants import (
@@ -346,6 +346,8 @@ async def reset_auction_logic(session: AsyncSession, mode: Optional[str] = None)
                 base_price=func.coalesce(getattr(Player, f"{layout}_base_price"), Player.base_price),
                 is_unsold=False,
                 sold_price=None,
+                # A fresh random draw for the order inside each set, as at a real auction
+                lot_order=cast(func.random() * 1_000_000, Integer),
             )
         )
         if mode == MODE_MINI:

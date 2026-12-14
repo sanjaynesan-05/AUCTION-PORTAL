@@ -10,7 +10,7 @@ import csv
 import json
 import os
 
-from app.services.layouts import mega_layout
+from app.services.layouts import bowling_style, mega_layout
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
@@ -33,12 +33,14 @@ def main():
             "name": r["name"], "role": r["role"], "nationality": r["nationality"],
             "age": int(r["age"]) if r["age"] else None, "points": int(r["points"]),
             "base_price": int(r["base_price_lakhs"]), "is_retained": False, "retainedBy": None,
+            "capped": r["capped"], "bowling": bowling_style(r),
             "mini": {"set": int(r["set_number"]), "setName": r["set_name"], "base": int(r["base_price_lakhs"])},
         })
     for r in read("ipl_2027_retained.csv"):
         everyone.append({
             "name": r["name"].strip(), "role": r["role"].strip(), "nationality": r["nationality"].strip(),
             "age": None, "points": int(r["points"]), "base_price": 0, "is_retained": True,
+            "capped": r["capped"], "bowling": r["bowling"],
             "retainedBy": r["team_code"],
             "mini": {"set": 0, "setName": f"Retained · {r['team_code']}", "base": 0},
         })

@@ -71,6 +71,7 @@ Options:
 The admin panel has six tabs in its left sidebar: **Overview**, **Auction Desk**, **Players**, **Teams**, **Analytics** and **Settings**. The tab is kept in the address (`/admin?tab=desk`), so a refresh keeps your place. The bar at the top always shows who is on stage, the live bid and the connection status.
 
 1. **Auction Desk:** pick a player from the queue on the left (search it, or switch to **Unsold** to bring someone back). Every screen switches to that player.
+   - The queue runs set by set. Inside a set the order is a random draw, as at the real auction, made again every time an auction starts.
 2. **Teams bid from their own devices.** The BID button always offers the next valid amount: the base price to open, then IPL increments (+5L up to ₹1 Cr, +10L up to ₹2 Cr, +20L up to ₹5 Cr, then +25L).
    - The backend locks the auction while it takes a bid, so if two teams tap the same amount together, only the first counts. The other team sees the new price.
    - A team can't outbid itself, overspend its purse, go past 25 players or sign more than 8 overseas players.
@@ -80,8 +81,9 @@ The admin panel has six tabs in its left sidebar: **Overview**, **Auction Desk**
 5. **Settings → Auction mode** starts again in the mode you pick; **Restart auction** in the danger zone keeps the current mode. You type `RESET` to confirm, because sales and bids are cleared either way.
    - **2027 Mini Auction:** teams get their retained squads and post-retention purses back, and the 167 shortlisted players go under the hammer.
    - **Mega Auction:** all 351 players go into the pool, and every team gets ₹130 Cr and an empty squad.
-     - It opens with two marquee sets (the 20 highest-rated players), then rounds of batters, all-rounders, keepers and bowlers, best first.
-     - Retained players have no official base price, so in Mega mode they get one from their rating (₹30L to ₹2 Cr).
+     - It follows the IPL mega auction format: two marquee sets of 6 (the 12 highest-rated capped players), then capped sets in the order batters, all-rounders, wicketkeepers, fast bowlers, spinners (BA, AL, WK, FA, SP), then the same for uncapped players (UBA, UAL, UWK, UFA, USP). These rounds repeat until everyone has a set. Each set holds up to 8 players, best rated first.
+     - Retained players have no official base price, so in Mega mode they get one from their rating, within the IPL bands: ₹75L to ₹2 Cr if capped, ₹30L to ₹50L if uncapped.
+     - Who is capped, and whether a bowler bowls pace or spin, comes from `backend/data/ipl_2027_players.csv` and `backend/data/ipl_2027_retained.csv`.
 
 Keyboard shortcuts on the Auction Desk (ignored while you type in a field):
 
