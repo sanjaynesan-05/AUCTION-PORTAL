@@ -91,3 +91,24 @@ export interface LotResult {
   team: string | null;
   price: number | null;
 }
+
+/** The set of players on the block, for the "this set" list */
+export interface SetInfo {
+  number: number;
+  name: string;
+  round: 1 | 2;
+  /** Every lot of the set in auction order */
+  lots: Lot[];
+  /** How many of them already have a result */
+  done: number;
+}
+
+/** What happened to a whole set when the user skipped it */
+export interface SetSummary {
+  number: number;
+  name: string;
+  round: 1 | 2;
+  sold: LotResult[];
+  unsold: Lot[];
+  total: number;
+}

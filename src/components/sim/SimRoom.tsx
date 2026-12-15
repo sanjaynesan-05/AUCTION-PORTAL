@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Gavel, ListOrdered, Pause, Play, SkipForward, Users, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import { ChevronsRight, Gavel, Layers, ListOrdered, Pause, Play, SkipForward, Users, Volume2, VolumeX, X, Zap } from 'lucide-react';
 import type { AuctionGame } from '../../sim/engine';
-import type { GameEvent, Lot, Role, TeamState } from '../../sim/types';
+import type { GameEvent, Lot, Role, SetSummary, TeamState } from '../../sim/types';
 import { formatLakhs, MAX_OVERSEAS, MAX_SQUAD, overseasCount, ROLES } from '../../sim/rules';
 import { DIFFICULTY_INFO, MODE_INFO } from '../../sim/data';
 import { sfx } from '../../sim/sound';
@@ -18,7 +18,7 @@ interface Props {
   onQuit: () => void;
 }
 
-type Drawer = 'squad' | 'teams' | 'feed';
+type Drawer = 'squad' | 'teams' | 'set' | 'feed';
 
 const ROLE_SHORT: Record<Role, string> = { Batter: 'BAT', 'All-rounder': 'AR', Wicketkeeper: 'WK', Bowler: 'BOWL' };
 
@@ -70,6 +70,10 @@ export default function SimRoom({ game, onFinish, onQuit }: Props) {
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const [toast, setToast] = useState<{ text: string; tone: 'bad' | 'info'; id: number } | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
+  const [confirmSkip, setConfirmSkip] = useState(false);
+  const [setSummary, setSetSummary] = useState<SetSummary | null>(null);
+  /** The player the user passed on, so the result is shown even at 3x speed */
+  const [passedLotId, setPassedLotId] = useState<string | null>(null);
   const confirmRef = useRef(confirmQuit);
   confirmRef.current = confirmQuit;
   const pausedRef = useRef(paused);
@@ -78,6 +82,13 @@ export default function SimRoom({ game, onFinish, onQuit }: Props) {
   pausedRef.current = paused;
   turboRef.current = turbo;
   drawerRef.current = drawer;
+  // The clock stands still behind a question or a set summary
+  const confirmSkipRef = useRef(confirmSkip);
+  confirmSkipRef.current = confirmSkip;
+  const summaryRef = useRef(setSummary);
+  summaryRef.current = setSummary;
+  /** Events from a skipped set that should arrive without a burst of sounds */
+  const quietRef = useRef(0);
 
   const showToast = useCallback((text: string, tone: 'bad' | 'info' = 'info') => {
     const id = Date.now();
@@ -115,13 +126,16 @@ export default function SimRoom({ game, onFinish, onQuit }: Props) {
       const t = performance.now();
       const dt = Math.min(250, t - last); // a throttled background tab doesn't fast-forward the auction
       last = t;
-      if (!pausedRef.current) game.tick(dt * (turboRef.current ? 3 : 1));
+      const idle = pausedRef.current || confirmSkipRef.current || summaryRef.current !== null;
+      if (!idle) game.tick(dt * (turboRef.current ? 3 : 1));
 
       if (game.eventCount !== seenEvents) {
         const fresh = game.events.slice(-Math.min(game.eventCount - seenEvents, game.events.length));
         seenEvents = game.eventCount;
         for (const e of fresh) {
-          react(e, leader);
+          // A skipped set arrives all at once: no burst of hammer sounds
+          if (quietRef.current > 0) quietRef.current--;
+          else react(e, leader);
           if (e.kind === 'BID') leader = e.team;
         }
       }
@@ -156,20 +170,37 @@ export default function SimRoom({ game, onFinish, onQuit }: Props) {
 
   const bid = useCallback(() => {
     sfx.unlock();
-    if (pausedRef.current) return;
+    if (pausedRef.current || confirmSkipRef.current || summaryRef.current !== null) return;
     const err = game.userBid();
     if (err) showToast(err, 'bad');
   }, [game, showToast]);
 
   const pass = useCallback(() => {
-    if (!pausedRef.current) game.userPass();
+    if (pausedRef.current || confirmSkipRef.current || summaryRef.current !== null) return;
+    setPassedLotId(game.current?.lot.player.id ?? null);
+    game.userPass();
+  }, [game]);
+
+  /** Sit out the rest of the set: every lot in it finishes at once, then a summary */
+  const skipSet = useCallback(() => {
+    setConfirmSkip(false);
+    const before = game.eventCount;
+    const summary = game.skipSet();
+    if (!summary) return;
+    quietRef.current = Math.max(0, game.eventCount - before);
+    if (game.phase !== 'DONE') setSetSummary(summary);
   }, [game]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || confirmRef.current) return;
+      // A question or a set summary is in front: it handles its own keys
+      if (confirmSkipRef.current || summaryRef.current !== null) return;
       const key = e.key.toLowerCase();
-      if (e.key === ' ' || key === 'b') {
+      if (key === 's' && e.shiftKey) {
+        e.preventDefault();
+        setConfirmSkip(true);
+      } else if (e.key === ' ' || key === 'b') {
         e.preventDefault();
         bid();
       } else if (key === 'p' || key === 's') {
@@ -195,6 +226,8 @@ export default function SimRoom({ game, onFinish, onQuit }: Props) {
   const feed = game.events.slice(-40).reverse();
   const userWon = phase === 'BREAK' && lastResult?.team === config.userTeam;
   const resultTeam = lastResult?.team ? game.team(lastResult.team) : null;
+  const setInfo = game.currentSet();
+  const setLeft = setInfo ? setInfo.lots.length - setInfo.done : 0;
 
   return (
     <div className="stage grain flex min-h-screen flex-col" style={teamStyle(leaderState?.info.color)}>
@@ -206,12 +239,24 @@ export default function SimRoom({ game, onFinish, onQuit }: Props) {
           </Button>
           <span className="display text-xl text-hi">{MODE_INFO[config.mode].short}</span>
           <Pill tone="gold">{DIFFICULTY_INFO[config.difficulty].title}</Pill>
-          <span className="num text-xs text-lo">
+          <span className="num hidden text-xs text-lo sm:inline">
             Lot <span className="text-mid">{lotNo}</span> / {game.lots.length}
           </span>
           {current?.lot.round === 2 && <Pill tone="unsold">Unsold round</Pill>}
+          {setInfo && (
+            <button
+              onClick={() => setDrawer('set')}
+              title="Players in this set"
+              className="flex min-w-0 items-center gap-1.5 rounded-ctl border border-line bg-white/[0.04] px-2.5 py-1 text-xs text-lo transition-colors hover:bg-white/[0.08] hover:text-hi"
+            >
+              <Layers className="h-3.5 w-3.5 shrink-0 text-gold" />
+              <span className="num shrink-0 font-semibold text-hi">Set {setInfo.number}</span>
+              <span className="hidden max-w-[13rem] truncate sm:inline">{setInfo.name}</span>
+              <span className="num shrink-0 text-lo">{setInfo.done}/{setInfo.lots.length}</span>
+            </button>
+          )}
 
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
             <button
               onClick={() => setDrawer('squad')}
               style={teamStyle(user.info.color)}
@@ -345,18 +390,29 @@ export default function SimRoom({ game, onFinish, onQuit }: Props) {
                 </button>
                 <Button
                   variant="ghost"
-                  className="h-16 w-28 sm:w-36"
+                  className="h-16 w-24 sm:w-36"
                   icon={<SkipForward className="h-4 w-4" />}
                   onClick={pass}
-                  disabled={phase !== 'LOT' || userLeads || current.userPassed || paused}
-                  title="Not interested: let the room finish this player quickly"
+                  disabled={phase !== 'LOT' || userLeads || paused}
+                  title="Not interested in this player: the result appears at once"
                 >
-                  {current.userPassed ? 'Passed' : 'Pass'}
+                  Pass
                 </Button>
+                <button
+                  onClick={() => setConfirmSkip(true)}
+                  disabled={phase !== 'LOT' || paused || !setInfo}
+                  title="Skip the rest of this set: your team sits it out"
+                  aria-label="Skip the rest of this set"
+                  className="inline-flex h-16 w-12 shrink-0 items-center justify-center rounded-ctl border border-line bg-white/[0.04] text-hi transition-colors duration-150 hover:bg-white/[0.08] disabled:pointer-events-none disabled:opacity-40 sm:w-32 sm:gap-2"
+                >
+                  <ChevronsRight className="h-4 w-4" />
+                  <span className="hidden sm:inline">Skip set</span>
+                </button>
               </div>
               <p className="mt-2 text-center text-2xs text-lo">
                 <kbd className="rounded bg-white/[0.08] px-1 text-mid">Space</kbd> bid ·{' '}
                 <kbd className="rounded bg-white/[0.08] px-1 text-mid">P</kbd> pass ·{' '}
+                <kbd className="rounded bg-white/[0.08] px-1 text-mid">Shift+S</kbd> skip set ·{' '}
                 <kbd className="rounded bg-white/[0.08] px-1 text-mid">Esc</kbd> pause
               </p>
             </div>
@@ -375,10 +431,10 @@ export default function SimRoom({ game, onFinish, onQuit }: Props) {
         </div>
       )}
 
-      {/* SOLD / UNSOLD between lots: the same moment the presenter shows (at 3x only your own buys,
-          the break is too short for every lot) */}
+      {/* SOLD / UNSOLD between lots: the same moment the presenter shows (at 3x only your own buys
+          and the player you passed on, the break is too short for every lot) */}
       <AnimatePresence>
-        {phase === 'BREAK' && lastResult && (!turbo || userWon) && (
+        {phase === 'BREAK' && lastResult && (!turbo || userWon || lastResult.lot.player.id === passedLotId) && (
           <HammerMoment
             key={`${lastResult.lot.player.id}-${lastResult.lot.round}`}
             player={stagePlayer(lastResult.lot, game)}
@@ -417,9 +473,62 @@ export default function SimRoom({ game, onFinish, onQuit }: Props) {
       </Modal>
 
       <Modal
+        open={confirmSkip}
+        onClose={() => setConfirmSkip(false)}
+        title="Skip the rest of this set?"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirmSkip(false)}>Keep playing</Button>
+            <Button variant="primary" icon={<ChevronsRight className="h-4 w-4" />} onClick={skipSet}>
+              Skip set
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-mid">
+          {setInfo ? (
+            <>
+              <span className="font-semibold text-hi">{setInfo.name}</span> — {setLeft} of{' '}
+              {setInfo.lots.length} players left. They will be auctioned at once, without you.
+            </>
+          ) : (
+            'Every player left in this set will be auctioned at once, without you.'
+          )}{' '}
+          Your team will not bid on any of them: you get a summary of who went where, and the next set starts right
+          after.
+        </p>
+      </Modal>
+
+      <Modal
+        open={setSummary !== null}
+        onClose={() => setSetSummary(null)}
+        width="max-w-lg"
+        title={setSummary ? `Set ${setSummary.number} · ${setSummary.name}` : 'Set skipped'}
+        footer={
+          <Button variant="primary" onClick={() => setSetSummary(null)}>
+            Carry on
+          </Button>
+        }
+      >
+        {setSummary && <SetSummaryBody summary={setSummary} game={game} />}
+      </Modal>
+
+      <Modal
         open={drawer !== null}
         onClose={() => setDrawer(null)}
         variant="drawer"
+        footer={
+          drawer === 'set' ? (
+            <Button
+              variant="ghost"
+              icon={<ChevronsRight className="h-4 w-4" />}
+              onClick={() => { setDrawer(null); setConfirmSkip(true); }}
+              disabled={phase !== 'LOT' || !setInfo}
+            >
+              Skip the rest of this set
+            </Button>
+          ) : undefined
+        }
         title={
           <Segmented
             value={drawer ?? 'squad'}
@@ -427,6 +536,7 @@ export default function SimRoom({ game, onFinish, onQuit }: Props) {
             options={[
               { value: 'squad', label: 'My squad' },
               { value: 'teams', label: 'All teams' },
+              { value: 'set', label: 'Set', count: setLeft },
               { value: 'feed', label: 'Feed' },
             ]}
           />
@@ -434,6 +544,7 @@ export default function SimRoom({ game, onFinish, onQuit }: Props) {
       >
         {drawer === 'squad' && <SquadPanel team={user} />}
         {drawer === 'teams' && <TeamsPanel game={game} />}
+        {drawer === 'set' && <SetPanel game={game} />}
         {drawer === 'feed' && (
           <ul className="space-y-2">
             {feed.map((e, i) => (
@@ -564,6 +675,101 @@ function TeamsPanel({ game }: { game: AuctionGame }) {
             </p>
           </li>
         ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Everyone in the set on the block, with what each one went for */
+function SetPanel({ game }: { game: AuctionGame }) {
+  const setInfo = game.currentSet();
+  const me = game.config.userTeam;
+  if (!setInfo) return <p className="text-sm text-lo">No set on the block yet.</p>;
+  const left = setInfo.lots.length - setInfo.done;
+  return (
+    <div>
+      <div className="flex items-center gap-2">
+        <h2 className="display text-2xl text-hi">Set {setInfo.number}</h2>
+        {setInfo.round === 2 && <Pill tone="unsold">Unsold round</Pill>}
+      </div>
+      <p className="mt-1 text-sm text-mid">{setInfo.name}</p>
+      <p className="num mt-1 text-xs text-lo">
+        Lot {Math.min(game.lotIndex + 1, game.lots.length)} of {game.lots.length} ·{' '}
+        {setInfo.done} of {setInfo.lots.length} auctioned · {left} left
+      </p>
+      <ul className="mt-4 divide-y divide-line text-sm">
+        {setInfo.lots.map(lot => {
+          const result = game.resultFor(lot);
+          const bought = result?.team ? game.team(result.team) : null;
+          const live = game.current?.lot === lot && game.phase === 'LOT';
+          return (
+            <li
+              key={`${lot.player.id}-${lot.round}`}
+              className={`flex items-center gap-2 py-2 ${live ? 'rounded-ctl border border-gold/40 bg-gold/[0.07] px-2' : ''}`}
+            >
+              <span className="w-8 shrink-0 text-2xs font-bold text-lo">{ROLE_SHORT[lot.player.role]}</span>
+              <span className="min-w-0 flex-1 truncate text-hi">
+                {lot.player.name}
+                {lot.player.overseas && <span className="ml-1.5 text-2xs text-lo">OS</span>}
+                <span className="num ml-1.5 text-2xs text-lo">{lot.player.rating}</span>
+              </span>
+              {bought ? (
+                <>
+                  <span className="min-w-0 flex-1 truncate text-right text-xs text-hi">{bought.info.code}</span>
+                  <span className={`num text-xs ${result!.team === me ? 'font-bold text-gold' : 'text-mid'}`}>
+                    {formatLakhs(result!.price!)}
+                  </span>
+                  <Crest team={bought} className="h-5 w-5" />
+                </>
+              ) : result ? (
+                <span className="text-2xs font-bold uppercase tracking-wider text-unsold">Unsold</span>
+              ) : live ? (
+                <Pill tone="gold">On the block</Pill>
+              ) : (
+                <span className="num text-xs text-lo">—</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** The result of a set the user skipped */
+function SetSummaryBody({ summary, game }: { summary: SetSummary; game: AuctionGame }) {
+  const me = game.config.userTeam;
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Pill tone="ok">{summary.sold.length} sold</Pill>
+        <Pill tone="unsold">{summary.unsold.length} unsold</Pill>
+        <span className="ml-auto text-xs text-lo">Your team sat this set out</span>
+      </div>
+      <ul className="mt-4 divide-y divide-line text-sm">
+        {[...summary.sold.map(r => ({ lot: r.lot, result: r })), ...summary.unsold.map(lot => ({ lot, result: null }))]
+          .sort((a, b) => summary.total === 0 ? 0 : game.lots.indexOf(a.lot) - game.lots.indexOf(b.lot))
+          .map(({ lot, result }) => {
+          const team = result?.team ? game.team(result.team) : null;
+          return (
+            <li key={`${lot.player.id}-${lot.round}`} className="flex items-center gap-2 py-2">
+              <span className="w-8 shrink-0 text-2xs font-bold text-lo">{ROLE_SHORT[lot.player.role]}</span>
+              <span className="min-w-0 flex-1 truncate text-hi">{lot.player.name}</span>
+              {result && team ? (
+                <>
+                  <span className="text-xs text-mid">{team.info.code}</span>
+                  <span className={`num text-xs ${result.team === me ? 'font-bold text-gold' : 'text-mid'}`}>
+                    {formatLakhs(result.price!)}
+                  </span>
+                  <Crest team={team} className="h-5 w-5" />
+                </>
+              ) : (
+                <span className="text-2xs font-bold uppercase tracking-wider text-unsold">Unsold</span>
+              )}
+            </li>
+          );
+        })}
+        {summary.total === 0 && <li className="py-3 text-lo">Nobody was left in this set.</li>}
       </ul>
     </div>
   );

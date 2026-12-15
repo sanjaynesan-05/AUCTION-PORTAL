@@ -2,7 +2,7 @@
 // Time only moves when tick(dt) is called, so the same engine runs the live game
 // (ticked by the screen) and fast headless test runs.
 import type {
-  Difficulty, GameConfig, GameEvent, Lot, LotResult, Phase, Role, SimData, SimPlayer, TeamState,
+  Difficulty, GameConfig, GameEvent, Lot, LotResult, Phase, Role, SetInfo, SetSummary, SimData, SimPlayer, TeamState,
 } from './types';
 import { bidBlocker, makeRng, MAX_SQUAD, MEGA_PURSE, MIN_SQUAD, nextBid, ROLES, type Rng } from './rules';
 import { maxPriceFor, PRICE_CEILING, PROFILES, randomTaste, rawValue, type DifficultyProfile } from './ai';
@@ -61,6 +61,10 @@ export class AuctionGame {
   private unsold: Lot[] = [];
   private userBidOnLot = false;
   private timing: (typeof TIMING)['NORMAL'];
+  /** Playing a lot out at once: the room's bids are not shown, only the result */
+  private silent = false;
+  /** Result of every lot that has closed, so the screens can look one up */
+  private resultByLot = new Map<Lot, LotResult>();
 
   constructor(data: SimData, config: GameConfig, options: EngineOptions = {}) {
     this.config = config;
@@ -164,6 +168,30 @@ export class AuctionGame {
     return Math.max(0, this.lots.length - this.lotIndex - (this.phase === 'LOT' ? 0 : 1));
   }
 
+  /** Set number of a lot (the mini and mega auctions number their sets differently) */
+  setNumberOf(lot: Lot): number {
+    return this.config.mode === 'MEGA' ? lot.player.mega.set : lot.player.mini.set;
+  }
+
+  /** The set the lot on the block belongs to, with every lot in it and how many are done */
+  currentSet(): SetInfo | null {
+    const lot = this.current?.lot;
+    if (!lot) return null;
+    const lots = this.lots.filter(l => l.setName === lot.setName && l.round === lot.round);
+    return {
+      number: this.setNumberOf(lot),
+      name: lot.setName,
+      round: lot.round,
+      lots,
+      done: lots.filter(l => this.resultByLot.has(l)).length,
+    };
+  }
+
+  /** What a lot went for, or null while it is still coming up */
+  resultFor(lot: Lot): LotResult | null {
+    return this.resultByLot.get(lot) ?? null;
+  }
+
   scores(): TeamScore[] {
     return this.teams
       .map(t => scoreTeam(t, this.marketFactor))
@@ -179,15 +207,54 @@ export class AuctionGame {
     return null;
   }
 
-  /** Not interested in this player: the room moves on quickly */
+  /** Not interested in this player: the lot finishes at once and only the result is shown */
   userPass() {
-    if (this.current && this.current.leader !== this.config.userTeam) {
-      this.current.userPassed = true;
-      for (const [code, at] of this.current.nextAt) {
-        if (Number.isFinite(at)) this.current.nextAt.set(code, Math.min(at, this.now + 150));
-      }
-      this.version++;
+    const c = this.current;
+    if (this.phase !== 'LOT' || !c || c.leader === this.config.userTeam) return;
+    c.userPassed = true;
+    this.silent = true;
+    try {
+      this.settleNow();
+    } finally {
+      this.silent = false;
     }
+    this.version++;
+  }
+
+  /**
+   * Sit out the rest of the set on the block: every lot in it is played out at once
+   * (your team never bids) and the results come back as a summary.
+   */
+  skipSet(): SetSummary | null {
+    if (this.phase !== 'LOT' || !this.current) return null;
+    const first = this.current.lot;
+    const { setName: name, round } = first;
+    const number = this.setNumberOf(first);
+    const sold: LotResult[] = [];
+    const unsold: Lot[] = [];
+
+    this.silent = true;
+    try {
+      let guard = 0;
+      while (this.phase === 'LOT' && this.current && guard++ < 200) {
+        const lot = this.current.lot;
+        if (lot.setName !== name || lot.round !== round) break;
+        this.current.userPassed = true;
+        const before = this.results.length;
+        this.settleNow();
+        if (this.results.length === before) break; // the lot did not close: leave it alone
+        const result = this.results[this.results.length - 1];
+        if (result.team) sold.push(result);
+        else unsold.push(result.lot);
+        // Straight on to the next lot, without the usual break (a no-op once the game is done)
+        this.breakUntil = this.now;
+        this.tick(0);
+      }
+    } finally {
+      this.silent = false;
+    }
+    this.version++;
+    return { number, name, round, sold, unsold, total: sold.length + unsold.length };
   }
 
   // ---------- time ----------
@@ -215,6 +282,13 @@ export class AuctionGame {
   }
 
   // ---------- internals ----------
+
+  /** Play the lot on the block out at once, through the same steps as live play */
+  private settleNow() {
+    const lot = this.current;
+    let guard = 0;
+    while (this.phase === 'LOT' && this.current === lot && guard++ < 4000) this.tick(250);
+  }
 
   private openNextLot() {
     this.lotIndex++;
@@ -335,6 +409,7 @@ export class AuctionGame {
       this.pushEvent({ kind: 'UNSOLD', at: this.now, player: c.lot.player.name });
     }
     this.results.push(result);
+    this.resultByLot.set(result.lot, result);
     this.lastResult = result;
     this.phase = 'BREAK';
     // Let the celebration play out when the user buys a player
@@ -344,6 +419,8 @@ export class AuctionGame {
   }
 
   private pushEvent(e: GameEvent) {
+    // A lot played out at once: its bids are not worth showing, only the result
+    if (this.silent && e.kind === 'BID') return;
     this.eventCount++;
     this.events.push(e);
     if (this.events.length > 200) this.events.shift();

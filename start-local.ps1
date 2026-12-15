@@ -26,6 +26,33 @@ if (-not (Test-Path (Join-Path $backend '.env'))) {
     Write-Host "backend\.env is missing. Copy backend\.env.example to backend\.env and set DATABASE_URL." -ForegroundColor Yellow
     exit 1
 }
+
+# Validate the database host before launching two windows that would otherwise
+# leave Vite running while the API repeatedly fails during startup.
+$databaseUrl = Get-Content (Join-Path $backend '.env') |
+    Where-Object { $_ -match '^\s*DATABASE_URL\s*=' } |
+    Select-Object -First 1
+if (-not $databaseUrl -or $databaseUrl -match 'USER:PASSWORD@HOST|YOUR_|<.*>') {
+    Write-Host "backend\.env has no usable DATABASE_URL. Set it to your PostgreSQL connection string." -ForegroundColor Red
+    exit 1
+}
+$databaseValue = ($databaseUrl -split '=', 2)[1].Trim().Trim('"').Trim("'")
+try {
+    $uriValue = $databaseValue -replace '^postgresql\+asyncpg://', 'postgresql://'
+    $databaseUri = [Uri]$uriValue
+    $databaseHost = $databaseUri.Host
+    $databasePort = if ($databaseUri.IsDefaultPort) { 5432 } else { $databaseUri.Port }
+    if (-not $databaseHost) { throw 'Database host is empty.' }
+    $databaseCheck = Test-NetConnection -ComputerName $databaseHost -Port $databasePort -WarningAction SilentlyContinue
+    if (-not $databaseCheck.TcpTestSucceeded) {
+        Write-Host "PostgreSQL is not reachable at ${databaseHost}:${databasePort}. Check your DATABASE_URL, network connection, and database provider status." -ForegroundColor Red
+        exit 1
+    }
+} catch {
+    Write-Host "Could not validate DATABASE_URL in backend\.env. Use a PostgreSQL URL such as postgresql://user:password@host/database?sslmode=require." -ForegroundColor Red
+    Write-Host $_.Exception.Message -ForegroundColor DarkYellow
+    exit 1
+}
 if (-not (Test-Path (Join-Path $root 'node_modules'))) {
     Write-Host "Installing frontend dependencies..." -ForegroundColor Cyan
     Push-Location $root; npm install; Pop-Location
@@ -52,10 +79,20 @@ Start-Process powershell -WorkingDirectory $backend -ArgumentList '-NoExit', '-C
 
 Write-Host "Starting frontend on http://localhost:5173 ..." -ForegroundColor Green
 Start-Process powershell -WorkingDirectory $root -ArgumentList '-NoExit', '-Command',
-    "`$host.UI.RawUI.WindowTitle = 'Auction frontend'; npm run dev"
+    "`$host.UI.RawUI.WindowTitle = 'Auction frontend'; npm.cmd run dev"
 
 Start-Sleep -Seconds 4
-Start-Process 'http://localhost:5173'
+try {
+    $apiHealth = Invoke-RestMethod -Uri 'http://127.0.0.1:8000/' -TimeoutSec 3
+    Write-Host 'Backend health check passed.' -ForegroundColor Green
+} catch {
+    Write-Host 'Backend has not started successfully. Check the Auction backend window for the database error.' -ForegroundColor Red
+}
+try {
+    Start-Process 'http://localhost:5173'
+} catch {
+    Write-Host 'Open http://localhost:5173 in your browser.' -ForegroundColor Yellow
+}
 # This PC's local-network addresses (skip loopback, link-local and virtual adapters)
 $ips = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
     Where-Object { $_.IPAddress -notmatch '^(127\.|169\.254\.)' -and $_.InterfaceAlias -notmatch 'vEthernet|VirtualBox|VMware|Loopback' } |
